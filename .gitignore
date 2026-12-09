@@ -1,0 +1,37 @@
+# Sub-repositories (tracked separately)
+hakios-xnu-kernel/
+xnu-opencore/
+xnu-12377-hakios/
+xnu-12377-hakios-deps/
+
+# Apple IPSWs, SDKs, toolchains, and extracted userland/firmware
+ios27/
+ios165/
+sdks/
+theos/
+bin/
+dipper-extract/
+dipper-lx/
+dipper-xnu/
+beryllium/
+ref-linux/
+
+# Large device evidence binaries & Apple payloads
+device-evidence/**/boot.img
+device-evidence/**/oops*.bin
+device-evidence/**/EFI/
+device-evidence/**/*.payload
+device-evidence/**/*.img
+device-evidence/**/*.apfs
+*.ipsw
+*.dmg
+*.apfs
+*.im4p
+*.dylib
+*.bin
+*.mbn
+*.efi
+*.o
+*.a
+__pycache__/
+*.pyc

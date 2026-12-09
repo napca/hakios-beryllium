@@ -90,3 +90,12 @@ LOADER_CFLAGS="-DHAKIOS_LOADER_NO_RAW_LOG=1" arch/arm64/boot/build.sh
 - Never flash, erase, or format `boot`, `dtbo`, `vbmeta`, `super`, `userdata`, or `persist`.
 - Always qualify `adb -s <serial>` and `fastboot -s <serial>`.
 - Never commit or push Apple IPSW contents, `sdks/`, `*.apfs`, `boot.img`, `oops*.bin`, or vendor firmware binaries.
+
+---
+
+## Credits & Note
+- **Note**: This port and documentation were **fully vibecoded**.
+- **HakiOS** (`oosexgang/hakios-xnu-kernel`, `oosexgang/xnu-opencore`): Upstream XNU port, EFI loader (`loader.efi`), UFS/Adreno/WLED/haptic/BT/Wi-Fi drivers, and userland tooling.
+- **hakios-fajita / OPiOS** (`kiwiiiii-eth/hakios-fajita`, `kiwiiiii-eth/hakios-xnu-kernel`): SDM845 reference drivers (`bt3990`, `haptic8998`, `mpss845`, `adsp845`) and iOS 16.5 / 26 bring-up notes.
+- **dipper-xnu**: Xiaomi Mi 8 (SDM845) peripheral bring-up reference used by the `mi8_*` drivers.
+

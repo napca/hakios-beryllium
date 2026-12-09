@@ -20,11 +20,11 @@ Status legend: ✅ Working · 🟡 Partial / In Progress · ❌ Not Working Yet
 | **Buttons** | ✅ | Power & volume keys (`buttons=1`). |
 | **Brightness Slider** | ✅ | **Working** (`backlight=2 bl_backend=wled`): PMI8998 WLED hardware driver + `libhakios-brightness.dylib` (`CBBrightnessControlAvailable`, `DisplayBrightnessFactor`). |
 | **GPU (Adreno 630)** | 🟡 | Cold bring-up (`gpu=1 gpu_va=1 gpu_keep=1 adreno_speed=4`), Metal via `HakiosMetalCA` + Mesa; iOS 27 UI remains laggy. |
-| **Haptics (Vibration)** | ❌ | **Does not work right now**: PMI8998 SPMI `0x3c0` (`haptic=4`/`5`) initializes in kernel logs, but no physical vibration is felt on the device. |
+| **Haptics (Vibration)** | ✅ | **Working** (`haptic=5`): PMI8998 LRA registers (`HAP_PLAY = 0x70`, `VMAX = 2812 mV`, `RATE = 975`) ported from `beryllium` DT & `hakios-fajita`; physical vibration confirmed on device. |
 | **UFS Storage & Persistence** | 🟡 | Standalone native UFS (`ufs_native=1`) discovers all 6 LUNs / 86 partitions. Dual UFS write windows (`ufshc_allow_oops_write` for `oops` + `ufshc_set_write_window` for `darwin` `sda22` `26886656..30038010`) and `/dev/rufs_darwin` + `/dev/ufs_darwin_var` work; `var_store=1` registers (`ready=1 write_part=21 native=1`) and runs at shutdown, but end-to-end settings persistence across reboots is still being verified. |
 | **Thermal & Battery** | ✅ | `thermal=1` and `battery=1` enabled and running. |
 | **Wi-Fi (WCN3990 `ath10k`)** | 🟡 | `wifi-snoc` + `remoteproc-memory` DTS nodes added; `mi8rp_mss=4` (TZ `MP_ASSIGN`) and `mi8rp_mss=5` (`mba.mbn` Q6 boot, XPU unlock, reclaim) pass. `mi8rp_mss=6` (`modem_load_and_run`) panics early before 25 s oops flush — blocked on `modem_load_and_run` / `ath10k` bring-up. |
-| **Bluetooth (WCN3990 UART6)** | ❌ | Power rails (`ldoa7`, `smpa4`, `ldoa17`, `ldoa25`), `rfclka2`, GENI UART6 clocks (7.3728 MHz), and GENI FIFO packing (`0x4380e`/`0xc3e0e`) fixed — internal loopback passes (`5 of 5 bytes back, the same`). With `0xc0` @ 2400 baud + `0xfc` @ 115200 baud, chip emits `0x81` and `EDL_PATCH_GETVER` (`0xfc00`) times out at 500 ms. |
+| **Bluetooth (WCN3990 UART6)** | 🟡 | Power rails (`ldoa7`, `smpa4`, `ldoa17`, `ldoa25`), `rfclka2`, GENI UART6 clocks (7.3728 MHz), and GENI FIFO packing (`0x4380e`/`0xc3e0e`) fixed — internal loopback passes. `0xc0` @ 2400 baud + `0xfc` @ 115200 baud + transient `S_ERRORS` clearing and `2000 ms` `getver` timeout implemented; awaiting readback verification. |
 | **Audio (Speaker / Mic)** | ❌ | `audio=0 adsp=0`: `beryllium` uses `tas2559` (`0x4c` on `i2c5`) + `wcd9340` + ADSP (not Dipper's `tas2557`); not ported yet. |
 | **Cellular / Cameras / GPS** | ❌ | `modem=0`, cameras and GNSS not enabled yet. |
 

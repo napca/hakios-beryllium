@@ -13,8 +13,29 @@ bin/
 dipper-extract/
 dipper-lx/
 dipper-xnu/
-beryllium/
+/beryllium/
 ref-linux/
+
+# Additional local source/reference trees and private integration artifacts
+fajita/
+linux-sdm845-mainline/
+arcturus-integration-build-*/
+device-evidence/
+upstream-merge-current-path.txt
+local-replay-path.txt
+local/
+firmware/
+dumps/
+*.dtb
+*.dtbo
+*.raw
+*.dump
+*.payload
+*.fw
+*.metallib
+
+# Private local continuation notes; excluded from tracking and rewritten history
+SKILL.md
 
 # Large device evidence binaries & Apple payloads
 device-evidence/**/boot.img
@@ -35,3 +56,12 @@ device-evidence/**/*.apfs
 *.a
 __pycache__/
 *.pyc
+
+# Local packed artifacts, vendor inputs, and credentials
+*.img
+*.elf
+*.tlv
+*.p12
+*.pem
+.env
+.env.*

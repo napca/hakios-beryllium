@@ -1,101 +1,111 @@
-# HakiOS on POCO F1 (`beryllium`)
+# hakios-beryllium
 
-Open-source Darwin/XNU (`xnu-12377.121.6`) bring-up for the **Xiaomi POCO F1 (`beryllium`, Snapdragon 845 / SDM845)**, running Apple's userland via `xnu-opencore` + `loader.efi` without shipping any Apple-owned files or vendor firmware.
+**Experimental Darwin/XNU bring-up for Xiaomi POCO F1 (`beryllium`). Not ready for daily use.**
+
+Device source patches and documentation for **Snapdragon 845 / SDM845**, Adreno 630, and WCN3990, built on [HakiOS](https://github.com/oosexgang/hakios-xnu-kernel) and [xnu-opencore](https://github.com/oosexgang/xnu-opencore). The current development workspace targets XNU `12377.121.6` and locally supplied iOS 27 userland; iOS 16.5 is also used as a reference target.
 
 > [!IMPORTANT]
-> **No Apple software or vendor firmware is included in this repository.**
-> You must supply your own IPSW (downloaded from Apple's CDN) and extract vendor firmware from your own device.
+> This repository contains **pinned upstream revisions, source patches, board definitions, and replay tooling**. Source replay has been verified; a complete clean build and hardware qualification of the sanitized export have not. No Apple software, SDKs, system images, or vendor firmware is distributed here.
 
----
+## Hardware & Boot Chain
 
-## Hardware Support Report (`beryllium`, SDM845)
+| Component | Target |
+| --- | --- |
+| Device | Xiaomi POCO F1 (`beryllium`) |
+| SoC / GPU | Qualcomm SDM845 / Adreno 630 |
+| Display / touch tested | 1080 × 2246 / Novatek NT36672A; other panel variants unverified |
+| Wireless | Qualcomm WCN3990 |
+| Audio hardware | TAS2559 + WCD9340 + ADSP; not yet ported |
+| Kernel | XNU `12377.121.6` |
+| Userland | Locally supplied iOS 27; separate iOS 16.5 experiments |
 
-Status legend: ✅ Working · 🟡 Partial / In Progress · ❌ Not Working Yet
-
-| Subsystem | Status | Details & Evidence |
-|---|:---:|---|
-| **Boot & XNU Kernel** | ✅ | Boots via `fastboot boot` (`xnu-opencore` + `loader.efi`) into iOS 27 (`root_apfs=ufs_darwin` on `sda22` `darwin` partition); 8 CPU cores (`cpus=8`), `cpufreq=1`, `ddr=1`. |
-| **Display & UI (iOS 27)** | 🟡 | 1080×2246 DSI panel (`console_screen=1`), **UI is laggy on iOS 27** (Metal compositing overhead on Adreno 630 even with `metal_gmem_binning=1`, `gpu_keep=1`, `adreno_speed=4`, without `metal_fps`). |
-| **Touchscreen** | ✅ | Novatek `nt36672a` (`touchscreen=1`) works for lock screen, gestures, and apps. |
-| **Buttons** | ✅ | Power & volume keys (`buttons=1`). |
-| **Brightness Slider** | ✅ | **Working** (`backlight=2 bl_backend=wled`): PMI8998 WLED hardware driver + `libhakios-brightness.dylib` (`CBBrightnessControlAvailable`, `DisplayBrightnessFactor`). |
-| **GPU (Adreno 630)** | 🟡 | Cold bring-up (`gpu=1 gpu_va=1 gpu_keep=1 adreno_speed=4`), Metal via `HakiosMetalCA` + Mesa; iOS 27 UI remains laggy. |
-| **Haptics (Vibration)** | ✅ | **Working** (`haptic=5`): PMI8998 LRA registers (`HAP_PLAY = 0x70`, `VMAX = 2812 mV`, `RATE = 975`) ported from `beryllium` DT & `hakios-fajita`; physical vibration confirmed on device. |
-| **UFS Storage & Persistence** | ✅ | **Working**: Standalone native UFS (`ufs_native=1`) with dual UFS write windows (`ufshc_allow_oops_write` + `ufshc_set_write_window`), `/dev/rufs_darwin` + `/dev/ufs_darwin_var`, and `var_store=1` — persistent settings confirmed across reboots. Dual-boot layout splits `sda` into `sda22` (`darwin`, 10 GiB, iOS 27) and `sda23` (`darwin16`, 10 GiB, iOS 16.5). |
-| **Thermal & Battery** | ✅ | `thermal=1` and `battery=1` enabled and running. |
-| **Wi-Fi (WCN3990 `ath10k`)** | 🟡 | `wifi-snoc` + `remoteproc-memory` DTS nodes added; `mi8rp_mss=4` (TZ `MP_ASSIGN`) and `mi8rp_mss=5` (`mba.mbn` Q6 boot, XPU unlock, reclaim) pass. `mi8rp_mss=6` (`modem_load_and_run`) panics early before 25 s oops flush — blocked on `modem_load_and_run` / `ath10k` bring-up. |
-| **Bluetooth (WCN3990 UART6)** | 🟡 | Power rails (`ldoa7`, `smpa4`, `ldoa17`, `ldoa25`), `rfclka2`, GENI UART6 clocks (7.3728 MHz), and GENI FIFO packing (`0x4380e`/`0xc3e0e`) fixed — internal loopback passes. `0xc0` @ 2400 baud + `0xfc` @ 115200 baud + transient `S_ERRORS` clearing and `2000 ms` `getver` timeout implemented; awaiting readback verification. |
-| **Audio (Speaker / Mic)** | ❌ | `audio=0 adsp=0`: `beryllium` uses `tas2559` (`0x4c` on `i2c5`) + `wcd9340` + ADSP (not Dipper's `tas2557`); not ported yet. |
-| **Cellular / Cameras / GPS** | ❌ | `modem=0`, cameras and GNSS not enabled yet. |
-
----
-
-## Repositories & Branches
-
-- **Kernel & Drivers**: [`napca/hakios-xnu-kernel`](https://github.com/napca/hakios-xnu-kernel) (fork of `oosexgang/hakios-xnu-kernel`)
-- **Boot Image Packer & Tools**: [`napca/xnu-opencore`](https://github.com/napca/xnu-opencore) (fork of `oosexgang/xnu-opencore`)
-- **POCO F1 Docs & Evidence**: [`napca/hakios-beryllium`](https://github.com/napca/hakios-beryllium)
-
----
-
-## Build & Installation Guide
-
-### Prerequisites (Linux x86_64)
-- `git`, `python3`, `7z` (7-Zip 23+ for APFS extraction), `gcc`/`clang`, `meson`, `ninja`, `bison`, `flex`, `adb`, `fastboot`
-- Cross-toolchain & SDK: `theos` (`cctools`) and `iPhoneOS16.5.sdk` (placed in `theos/` and `sdks/iPhoneOS16.5.sdk`)
-- Unlocked POCO F1 (`beryllium`) with `darwin` partition (`sda22`, 20 GiB) if booting from UFS (`root_apfs=ufs_darwin`)
-
-### 1. Build the Kernel (`WIFI_BACKEND=ath10k`)
-```bash
-cd hakios-xnu-kernel
-THEOS=/path/to/theos \
-DARWIN_SDK=/path/to/sdks/iPhoneOS16.5.sdk \
-TOOLCHAIN=cctools \
-WIFI_BACKEND=ath10k \
-JOBS=9 \
-kernel/build.sh -j9
+```text
+Android bootloader → fastboot boot → UEFI / OpenDuet → loader.efi → XNU → iOS userland
 ```
-Output: `../xnu-12377-hakios/BUILD/obj/mach.development.bcm2837`.
 
-### 2. Build `loader.efi`
-```bash
-cd hakios-xnu-kernel
-LOADER_CFLAGS="-DHAKIOS_LOADER_NO_RAW_LOG=1" arch/arm64/boot/build.sh
+**RAM-loading the boot image does not mean storage is untouched.** Current experiments use native UFS system/data partitions, persistent `/private/var`, and explicitly bounded diagnostic writes. Rebooting returns to Android, but does not undo storage writes. See [device safety](docs/install/SAFETY.md).
+
+## Hardware Status
+
+Summary of existing development reports, reviewed **2026-12-11**. This documentation change did not run a device test. “Reported working” is not a full regression or a daily-use guarantee.
+
+| Subsystem | Status | Current boundary |
+| --- | --- | --- |
+| Boot / CPU | Reported working | XNU boots with eight cores; current UI health is not qualified |
+| Display / Metal GPU | Partial | Adreno 630 rendering available; iOS 27 UI is laggy and still under diagnosis |
+| Touch / buttons | Reported working | Novatek touch, power, and volume; other touch variants unverified |
+| Hardware brightness | Reported working | PMI8998 WLED + brightness userland shim |
+| Haptics | Reported working | PMI8998 LRA; physical vibration reported |
+| UFS / persistent data | Partial | Cross-boot marker and xattr verified; one later runtime probe was inconclusive |
+| Battery / thermal | Bring-up reported | Telemetry enabled; long-term charging and thermal behavior unqualified |
+| Wi-Fi | In progress | WCN3990 / ath10k blocked on modem/remoteproc bring-up |
+| Bluetooth | In progress | UART loopback reported; external controller communication and pairing unverified |
+| Speaker / microphone | Not working | TAS2559 / WCD9340 / ADSP path not ported |
+| Cellular / cameras / GPS | Not working | Not enabled |
+
+Details, known issues, and verification limits: [docs/STATUS.md](docs/STATUS.md).
+
+## Repository Layout
+
+```text
+docs/
+  build/BUILD.md               External inputs and current manual build workflow
+  development/DEVELOPMENT.md   Workspace boundaries and reproducibility roadmap
+  install/SAFETY.md            Device and storage safety
+  legal/LEGAL.md               Distribution and licensing boundaries
+  validation/VALIDATION.md     Evidence standards and current qualification limits
+  STATUS.md                   Hardware status and known issues
+tools/
+  prepare/                    Source export and checksum-verified patch application
+  tests/check-docs.py          Offline documentation and source-metadata checks
+patches/                      Kernel/driver/userland and standalone OpenCore patches
+configs/beryllium/             Board and SoC definitions (private GUID removed)
+upstream.lock.json             Exact upstream patch baselines
+source-manifest.json           Patch, board, and per-source content checksums
+sources.json                  Observed source revisions, not a reproducible lockfile
+CONTRIBUTING.md                Contribution and privacy rules
+ACKNOWLEDGEMENTS.md            Upstream and reference projects
 ```
-*(Compiling out raw loader logging prevents `loader.efi` from touching `logdump` during `oops` runs.)*
 
-### 3. Build Userland / Rootfs (No Apple Files Shipped)
-- **iOS 27**: Download your own iOS 26/27 IPSW, unpack with `hakios-xnu-kernel/darwin/tools/unpack.sh`, build injected dylibs with `hakios-xnu-kernel/darwin/userland/inj26.sh`, and build `flashboot.apfs` / `root26-darwin.apfs`.
-- **iOS 16.5**: Download `iPhone10,3,iPhone10,6_16.5_20F66_Restore.ipsw` from Apple's CDN, unpack with `sysimage/unpack.sh`, and build with:
-  ```bash
-  GL=1 REST=1 MODEM=1 SYSTEM=1 hakios-xnu-kernel/userland/userland/build.sh
-  ```
+Existing local source trees and evidence are intentionally not moved or vendored. Their roles are documented in [the development guide](docs/development/DEVELOPMENT.md).
 
-### 4. Stage & RAM-Boot (`fastboot boot`, No Flashing)
-1. Stage `EFI/` (`BOOT/BOOTAA64.EFI` from `loader.efi`, `OC/Kernel/kernel`, `OC/Darwin/{boot.apfs,root.apfs,identity.bin}`, `OC/DeviceTree/{board.dts,soc.dtsi}`, and `OC/config.plist` with `ufs_oops_log=1 loader_return_after=300`).
-2. Pack `boot.img`:
-   ```bash
-   python3 xnu-opencore/opencore pack EFI -o boot.img
-   ```
-3. Reboot POCO F1 (`8b4b2f9a`) into bootloader and RAM-boot:
-   ```bash
-   adb -s 8b4b2f9a reboot bootloader
-   fastboot -s 8b4b2f9a boot boot.img
-   ```
-   After `loader_return_after=300` seconds, the device returns to Android/bootloader and kernel logs can be read back from the `oops` partition via `device-evidence/poco-f1/read_oops_verified.py`.
+## Building & Booting
 
----
+1. Read [build prerequisites and the manual workflow](docs/build/BUILD.md).
+2. [Obtain your own device inputs](docs/build/INPUTS.md), Apple inputs, SDK, toolchain, and firmware. No personal phone dumps are included.
+3. Prepare pinned upstream checkouts and apply [the source layer](patches/README.md) using the commands below. [Source provenance](sources.json) distinguishes the sanitized public export from the private tested workspace.
+4. Before any owner-operated device test, read [safety requirements](docs/install/SAFETY.md) and [validation requirements](docs/validation/VALIDATION.md).
 
-## Safety Rules
-- Never flash, erase, or format `boot`, `dtbo`, `vbmeta`, `super`, `userdata`, or `persist`.
-- Always qualify `adb -s <serial>` and `fastboot -s <serial>`.
-- Never commit or push Apple IPSW contents, `sdks/`, `*.apfs`, `boot.img`, `oops*.bin`, or vendor firmware binaries.
+There is no supported one-click installer or generic partitioning recipe. Do not substitute Mi 8 or Pixel 7a images/configurations for POCO F1 artifacts.
 
----
+### Prepare the source layer
 
-## Credits & Note
-- **Note**: This port and documentation were **fully vibecoded**.
-- **HakiOS** (`oosexgang/hakios-xnu-kernel`, `oosexgang/xnu-opencore`): Upstream XNU port, EFI loader (`loader.efi`), UFS/Adreno/WLED/haptic/BT/Wi-Fi drivers, and userland tooling.
-- **hakios-fajita / OPiOS** (`kiwiiiii-eth/hakios-fajita`, `kiwiiiii-eth/hakios-xnu-kernel`): SDM845 reference drivers (`bt3990`, `haptic8998`, `mpss845`, `adsp845`) and iOS 16.5 / 26 bring-up notes.
-- **dipper-xnu**: Xiaomi Mi 8 (SDM845) peripheral bring-up reference used by the `mi8_*` drivers.
+Use fresh checkouts, not the existing dirty development trees:
 
+```sh
+git clone https://github.com/oosexgang/hakios-xnu-kernel.git /path/to/fresh-kernel
+git -C /path/to/fresh-kernel checkout --detach 81aa0e7c76d9a6ff1242a58c4d3dc1709766fe8e
+python3 -B tools/prepare/apply-source.py kernel /path/to/fresh-kernel --check
+python3 -B tools/prepare/apply-source.py kernel /path/to/fresh-kernel
+
+# Optional standalone boot tools; the kernel also includes boot/opencore.
+git clone https://github.com/oosexgang/xnu-opencore.git /path/to/fresh-opencore
+git -C /path/to/fresh-opencore checkout --detach f6ce870d39b4f38bdafbb49fa5cf1804f4cf0afb
+python3 -B tools/prepare/apply-source.py opencore /path/to/fresh-opencore
+```
+
+Read [public export differences](patches/README.md) before building. Private storage identity is deliberately unconfigured and the final-oops writer is disabled by default.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Check the public documentation offline:
+
+```sh
+python3 -B tools/tests/check-docs.py
+```
+
+## Credits & Licensing
+
+See [ACKNOWLEDGEMENTS.md](ACKNOWLEDGEMENTS.md) for HakiOS, Apple Open Source, SDM845 reference ports, and driver/toolchain projects. This port and its documentation were developed with extensive AI assistance (“fully vibecoded” in the original project notes).
+
+Upstream components retain their own licenses; no blanket license is asserted over their code. See [distribution and licensing notes](docs/legal/LEGAL.md). This is an independent research project, not affiliated with Apple, Xiaomi, or Qualcomm.

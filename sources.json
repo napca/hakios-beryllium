@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "kind": "observed-workspace-sources",
+  "reviewed_on": "2026-12-11",
+  "reproducible": false,
+  "reason": "Sanitized source patches and board inputs are exported and replay-verified; full build inputs and private device configuration are not distributed, and a clean build is not yet qualified.",
+  "components": [
+    {
+      "name": "hakios-xnu-kernel",
+      "repository": "https://github.com/napca/hakios-xnu-kernel",
+      "observed_head": "61c0ff3c878528333f812cd96d05c0fea8df4c57",
+      "integrating_upstream": "81aa0e7c76d9a6ff1242a58c4d3dc1709766fe8e",
+      "local_changes_required": true
+    },
+    {
+      "name": "xnu-opencore",
+      "repository": "https://github.com/napca/xnu-opencore",
+      "observed_head": "c451497f6967582fabbbf5ceaa7508dcfa898be8",
+      "local_changes_required": true
+    }
+  ]
+}

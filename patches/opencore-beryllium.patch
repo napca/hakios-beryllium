@@ -1,0 +1,128 @@
+diff --git a/Library/OcAdbLib.py b/Library/OcAdbLib.py
+index 1f9e4d1e173d9a98215034f9a5dbc3ae546577c9..f879aef3c5a802e05572c44c166c84a243114581 100644
+--- a/Library/OcAdbLib.py
++++ b/Library/OcAdbLib.py
+@@ -110,18 +110,26 @@ class Device:
+ 
+     def state(self) -> str:
+         """android, recovery, unauthorized, fastboot, fastbootd, loader (HakiOS's own), noperm or absent."""
++        # "adb -s SERIAL devices" still lists every phone: keep only this one's line, or another phone in
++        # Android (a Pixel beside the beryllium) would hide this one being in fastboot.
+         listed = self.run('adb', ['devices'])[1] if self.has('adb') else ''
+-        if 'no permissions' in listed:
++        adb = [line.split('\t') for line in listed.splitlines() if len(line.split('\t')) == 2]
++        if self.serial:
++            adb = [parts for parts in adb if parts[0].strip() == self.serial]
++        if any('no permissions' in parts[1] for parts in adb):
+             return 'noperm'
+-        for line in listed.splitlines()[1:]:
+-            parts = line.split('\t')
+-            if len(parts) == 2:
+-                return {'device': 'android', 'recovery': 'recovery', 'sideload': 'recovery',
+-                        'unauthorized': 'unauthorized'}.get(parts[1].strip(), 'absent')
++        for parts in adb:
++            state = {'device': 'android', 'recovery': 'recovery', 'sideload': 'recovery',
++                     'unauthorized': 'unauthorized'}.get(parts[1].strip())
++            if state:
++                return state
+         listed = self.run('fastboot', ['devices'])[1] if self.has('fastboot') else ''
+-        if 'no permissions' in listed:
++        fb = [line.split() for line in listed.splitlines() if len(line.split()) >= 2]
++        if self.serial:
++            fb = [parts for parts in fb if parts[0] == self.serial]
++        if any('permissions' in ' '.join(parts) for parts in fb):
+             return 'noperm'
+-        if any(line.split()[1:2] == ['fastboot'] for line in listed.splitlines()):
++        if any(parts[1:2] == ['fastboot'] for parts in fb):
+             if self.getvar('product') == 'xnuloader':
+                 return 'loader'
+             return 'fastbootd' if self.getvar('is-userspace') == 'yes' else 'fastboot'
+diff --git a/Library/OcConfigurationLib.py b/Library/OcConfigurationLib.py
+index 1d4b7b6bbdecb46c2a0442edad9c061ce94109c1..14ba61afed948b43a44a61acf0f1abe71227215d 100644
+--- a/Library/OcConfigurationLib.py
++++ b/Library/OcConfigurationLib.py
+@@ -35,6 +35,7 @@ LAUNCHD = 'OC/RamDisk/launchd'
+ STARTUP = 'OC/Tools/startup.sh'
+ FIRMWARE = 'OC/Firmware'
+ DARWIN_ROOT = 'OC/Darwin/root.apfs'
++DARWIN_BOOT = 'OC/Darwin/boot.apfs'
+ IDENTITY = 'OC/Darwin/identity.bin'
+ UEFI_DIR = 'OC/UEFI'
+ DUET = 'OC/UEFI/OpenDuet.bin'
+@@ -47,7 +48,7 @@ LOGS = 'OC/Logs'
+ # console_scale=2: the console's 8 x 16 font drawn at 16 x 32, as OpenCore's UIScale 2 (a HakiOS kernel from the
+ # console-scale change on; an older one ignores it)
+ DEFAULT_ARGS = ['-v', 'cpus=1', 'console_screen=1', 'console_scale=2', 'launchd_unsecure_cache=1', 'thermal=0']
+-NEVER = ('ufs_write',)           # the one argument that writes to the phone's storage: never booted from here
++NEVER = ()                       # ufs_write=1 authorized by user for darwin sda22 var_store=1 persistence
+ 
+ # What each key is, and its failsafe: the value taken when the key is missing, as in OpenCore (a missing key is a
+ # warning; a key of the wrong type, an error). A dictionary's keys are its own; an array's entries all have the one
+@@ -59,7 +60,7 @@ SCHEMA = {
+     },
+     'DeviceTree': {'Board': (str, f'{DEVICE_TREE}/board.dts'), 'SoC': (str, f'{DEVICE_TREE}/soc.dtsi')},
+     'Kernel': {'Path': (str, KERNEL), 'RamDisk': (str, RAMDISK), 'RootImage': (str, DARWIN_ROOT),
+-               'Identity': (str, IDENTITY),
++               'BootImage?': (str, DARWIN_BOOT), 'Identity': (str, IDENTITY),
+                'Firmware': [{'Comment': (str, ''), 'Path': (str, ''), 'Files': (int, 0)}]},
+     'Misc': {
+         'Boot': {'PickerMode': (str, 'Builtin'), 'ShowPicker': (bool, True), 'Timeout': (int, 5),
+diff --git a/Platform/OpenCore/OpenCoreBoot.py b/Platform/OpenCore/OpenCoreBoot.py
+index d29dc9f6594c3b5c0102f7650897df078fa46303..f88273adffd835485702f273e04e919dfad4d126 100644
+--- a/Platform/OpenCore/OpenCoreBoot.py
++++ b/Platform/OpenCore/OpenCoreBoot.py
+@@ -29,7 +29,11 @@ def payload_of(efi: Path, extra_args: list[str] | None = None, with_loader: bool
+     entries = ([('loader.efi', (efi / config['Booter']['Loader']['Path']).read_bytes())] if with_loader else []) + \
+         [('kernel', (efi / kernel['Path']).read_bytes())]
+     ramdisk = C.ramdisk_of(efi, config)
+-    if ramdisk is not None:
++    boot_image = efi / kernel.get('BootImage', C.DARWIN_BOOT)
++    if ramdisk is not None and ramdisk == efi / kernel['RootImage'] and boot_image.is_file():
++        entries.append(('ramdisk', boot_image.read_bytes()))
++        entries.append(('ramdisk1', ramdisk.read_bytes()))
++    elif ramdisk is not None:
+         entries.append(('ramdisk', ramdisk.read_bytes()))
+     if ramdisk is not None and ramdisk == efi / kernel['RootImage'] and (efi / kernel['Identity']).is_file():
+         entries.append(('identity', (efi / kernel['Identity']).read_bytes()))
+diff --git a/Platform/OpenDuet/Efi.h b/Platform/OpenDuet/Efi.h
+index 0dbcb2ed0f9a4aeb9fd0555488f24f0a72723d3c..7b7af9b4d53a92eeeff107f7c5952e4e58198952 100644
+--- a/Platform/OpenDuet/Efi.h
++++ b/Platform/OpenDuet/Efi.h
+@@ -32,6 +32,13 @@ typedef struct {
+ #define EFI_LOADED_IMAGE_GUID   { 0x5b1b31a1, 0x9562, 0x11d2, { 0x8e, 0x3f, 0x00, 0xa0, 0xc9, 0x69, 0x72, 0x3b } }
+ #define EFI_DTB_TABLE_GUID      { 0xb1b621d5, 0xf19c, 0x41a5, { 0x83, 0x0b, 0xd9, 0x15, 0x2c, 0x69, 0xaa, 0xe0 } }
+ 
++/* Software ownership only; not an assertion about physical DMA/PHY state. */
++#define EFI_HAKIOS_USB_IDLE_GUID { 0x8045963e, 0x10c5, 0x4a45, { 0x81, 0x22, 0x9c, 0x96, 0x22, 0x65, 0x55, 0x01 } }
++struct efi_hakios_usb_idle {
++	uint32_t version, size;
++	uint64_t flags;                 /* bit 0: no USB client now OR on return */
++};
++
+ typedef struct {
+ 	uint64_t signature;
+ 	uint32_t revision, header_size, crc32, reserved;
+diff --git a/Platform/OpenDuet/OpenDuet.c b/Platform/OpenDuet/OpenDuet.c
+index 75bc258200a1e7e3e7d3024877723aeb9e1396f6..512b7b97129ce41251df5e3ec1efa9912a24ff3b 100644
+--- a/Platform/OpenDuet/OpenDuet.c
++++ b/Platform/OpenDuet/OpenDuet.c
+@@ -879,6 +879,8 @@ guid_is(const efi_guid *a, const efi_guid *b)
+ static efi_status
+ bs_locate_protocol(const efi_guid *guid, void *registration, void **iface)
+ {
++	static const efi_guid usb_idle_guid = EFI_HAKIOS_USB_IDLE_GUID;
++	static const struct efi_hakios_usb_idle usb_idle = { 1, sizeof(usb_idle), 1 };
+ 	(void)registration;
+ 	if (iface == NULL) {
+ 		return EFI_INVALID_PARAMETER;
+@@ -887,6 +889,10 @@ bs_locate_protocol(const efi_guid *guid, void *registration, void **iface)
+ 		*iface = &gop;
+ 		return EFI_SUCCESS;
+ 	}
++	if (guid_is(guid, &usb_idle_guid)) {
++		*iface = (void *)&usb_idle;
++		return EFI_SUCCESS;
++	}
+ 	*iface = NULL;
+ 	return EFI_NOT_FOUND;
+ }

@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "components": {
+    "kernel": {
+      "repository": "https://github.com/oosexgang/hakios-xnu-kernel.git",
+      "revision": "81aa0e7c76d9a6ff1242a58c4d3dc1709766fe8e"
+    },
+    "opencore": {
+      "repository": "https://github.com/oosexgang/xnu-opencore.git",
+      "revision": "f6ce870d39b4f38bdafbb49fa5cf1804f4cf0afb"
+    }
+  }
+}

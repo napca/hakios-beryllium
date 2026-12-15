@@ -36,6 +36,10 @@ dumps/
 
 # Private local continuation notes; excluded from tracking and rewritten history
 SKILL.md
+/AGENTS.md
+/TASKS.md
+/PROGRESS.md
+/BLOCKERS.md
 
 # Large device evidence binaries & Apple payloads
 device-evidence/**/boot.img

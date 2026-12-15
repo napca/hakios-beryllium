@@ -13,6 +13,19 @@
 	name = "beryllium";                     // what the loader puts in /chosen/darwin-board
 	description = "Xiaomi POCO F1";
 	soc = "sdm845";
+	// PM8998 regulators on SID 1; Linux POCO voltages and QUSB2 v2 tuning.
+	// Only already-enabled, ready, exact-voltage supplies are admitted. No RPMh
+	// vote is replaced/withdrawn by this intermediate-state PHY startup.
+	usb-qusb2 {
+		supply-ppid = <0x140 0x14b 0x157>;
+		supply-mv = <880 1800 3088>;
+		impedance = <8>;
+		hstx-trim = <4>;
+		preemphasis = <1>;
+		half-bit = <1>;
+		trim-fuse = <0x007841e8>;
+		trim-shift = <25>;
+	};
 	// Stock live DT: PMI8998 buffer mode, first short effect, no overdrive.
 	// misc phandle 0xa6 resolves to slave 2 misc@900; RC trim at 0xf3.
 	haptic-spmi {

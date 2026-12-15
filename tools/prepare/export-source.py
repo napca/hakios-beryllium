@@ -25,6 +25,33 @@ def sanitize(path, text):
     text = re.sub(r"device-evidence/poco-f1/[^\s\"')]+", "local/inputs/boot.img", text)
     if path == "board.dts":
         text = re.sub(r'(unique-guid\s*=\s*")[^"]+(";)', r'\g<1>00000000-0000-0000-0000-000000000000\2', text)
+    if path == "drivers/board/ufs.c":
+        # The native logger has a second, independent copy of the owner's GPT IDs.
+        start = text.index("\n{", text.index("\nufs_poco_oops_identity(")) + 2
+        end = text.index("\n}", start)
+        text = text[:start] + """
+	/* Public source has no qualified logging partition. */
+	(void)lun; (void)blocks; (void)header; (void)e;
+	return false;""" + text[end:]
+    if path == "workbench/ufs_discovery_test.c":
+        start = text.index('\tconst char *path = getenv("POCO_GPT_PRIMARY")')
+        end = text.index('\tuint8_t *e = entry(u, 10);', start)
+        text = text[:start] + '''\tle64(u->header + 32, u->blocks - 1);
+	le64(u->header + 48, u->blocks - 3);
+	memset(u->header + 56, 0x55, 16);
+	part(u, 0, "boot", 1024, 2047);
+	part(u, 10, "oops", 4096, 8191);
+	memset(entry(u, 10), 0x66, 32);
+	table_crc(u);
+''' + text[end:]
+        start = text.index('\tCHECK(windows == (which == 0)', start)
+        end = text.index('\n}', start)
+        text = text[:start] + '''\tCHECK(!windows && !thread_count && ufs_write_part == -1,
+	    "unconfigured public POCO logger must refuse: %s", log_text);''' + text[end:]
+    if path == 'workbench/poco_adsp_placement_test.py':
+        text = re.sub(r"EVIDENCE = ROOT.parent .*?\nsys.dont_write_bytecode", "RUN = Path(os.environ['POCO_ADSP_RUN'])\nLIVE = Path(os.environ['POCO_ADSP_LIVE_DTB'])\nsys.dont_write_bytecode", text, flags=re.S)
+    if path == 'workbench/adsp_memory_test.py':
+        text = re.sub(r"assert hashlib.sha256\(blob\).hexdigest\(\) == '[0-9a-f]{64}'", "assert hashlib.sha256(blob).hexdigest() == os.environ['ADSP_DTBS_SHA256']", text)
     # Keep the final writer fail-closed without publishing the owner's GPT identity.
     if path in ("arch/arm64/boot/src/oops_final.c", "workbench/loader_oops_final_test.c"):
         text = re.sub(r"((?:efi_guid\s+(?:unique|disk|disk_guid)|\.unique_guid)\s*=\s*)\{[^{}]*\{[^}]*\}[^}]*\}", r"\g<1>{0}", text)
@@ -42,7 +69,8 @@ def export(source, baseline, output, name):
     new = git(source, "ls-files", "--others", "--exclude-standard", "-z").decode().split("\0")
     paths = sorted(set(changed + new) - {""})
     # Internal run narratives are not source inputs. Keep upstream documentation unchanged.
-    paths = [p for p in paths if not p.startswith("Documentation/") and p not in (".gitignore", "SECURITY.md")]
+    paths = [p for p in paths if not p.startswith(("Documentation/", "graphics/arcturus/validation/fixtures/"))
+             and p not in (".gitignore", "SECURITY.md", "AGENTS.md", "TASKS.md", "PROGRESS.md", "BLOCKERS.md", "SKILL.md")]
     records = []
     with tempfile.TemporaryDirectory(prefix="beryllium-export-", dir="/tmp/opencode") as tmp:
         repo = Path(tmp)
@@ -97,7 +125,10 @@ def main():
         target = args.output / "configs/beryllium" / name
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(sanitize(name, (board / name).read_text()))
-    (args.output / "source-manifest.json").write_text(json.dumps({"schema_version": 1, "components": components}, indent=2) + "\n")
+    paths = [components[name]['patch'] for name in ('opencore', 'kernel')]
+    paths.extend(['configs/beryllium/soc.dtsi', 'configs/beryllium/board.dts'])
+    artifacts = [{'path': p, 'sha256': hashlib.sha256((args.output / p).read_bytes()).hexdigest()} for p in paths]
+    (args.output / "source-manifest.json").write_text(json.dumps({"schema_version": 1, "components": components, "artifacts": artifacts}, indent=2) + "\n")
     print("Exported", sum(len(c["files"]) for c in components.values()), "source files into", args.output)
 
 

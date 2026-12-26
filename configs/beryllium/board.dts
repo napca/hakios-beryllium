@@ -13,6 +13,9 @@
 	name = "beryllium";                     // what the loader puts in /chosen/darwin-board
 	description = "Xiaomi POCO F1";
 	soc = "sdm845";
+	// Verified SDM845 core features (still gated by boot-args: buttons=1, cpufreq=1, ddr=1, thermal=1)
+	features = "buttons-pmic", "cpufreq-epss", "ddr-rpmh", "touch-novatek", "gpu-a660", "display-scan", "bluetooth-wcn-uart", "torch-pmi8998", "battery-pmi8998";
+
 	// PM8998 regulators on SID 1; Linux POCO voltages and QUSB2 v2 tuning.
 	// Only already-enabled, ready, exact-voltage supplies are admitted. No RPMh
 	// vote is replaced/withdrawn by this intermediate-state PHY startup.
@@ -36,9 +39,6 @@
 		vmax-mv = <2812>;
 		effect = <0x3e 0x3e 0xbe 0xa0 0 0 0 0>;
 	};
-
-	// Verified SDM845 core features (still gated by boot-args: buttons=1, cpufreq=1, ddr=1, thermal=1)
-	features = "buttons-pmic", "cpufreq-epss", "ddr-rpmh", "touch-novatek", "gpu-a660", "display-scan", "bluetooth-wcn-uart", "torch-pmi8998", "battery-pmi8998";
 
 	// pmi8998.dtsi: flash on slave 3, temperature alarm on slave 2.
 	// Beryllium's white LED is channel 0. Opt-in only, capped at 100 mA.
@@ -147,8 +147,8 @@
 		uart-function = <1>;
 		enable-ppid = <0>;
 		sw-ctrl = <0>;
-		supplies = "ldoa7", "smpa4", "ldoa17", "ldoa25";
-		supply-mv = <1800 1800 1304 3312>;
+		supplies = "ldoa7", "ldoa17", "ldoa25";
+		supply-mv = <1800 1304 3312>;
 		rf-clock = "rfclka2";
 		firmware = "fw";
 		rampatch = "crbtfw21.tlv";

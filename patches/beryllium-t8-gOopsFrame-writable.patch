@@ -1,0 +1,11 @@
+--- a/drivers/iokit/MiniIOMobileFramebuffer.cpp
++++ b/drivers/iokit/MiniIOMobileFramebuffer.cpp
+@@ -240,7 +240,7 @@
+ /* boot-arg fb_fps (1, the default): a line a second while something moves, the frames shown in it ("fps:") */
+ static TUNABLE(uint32_t, gFps, "fb_fps", 1);
+ /* Diagnostic only: up to three RGB332 thumbnails in native oops logs, no extra disk window. */
+-static TUNABLE(uint32_t, gOopsFrame, "fb_oops_frame", 0);
++static TUNABLE_WRITEABLE(uint32_t, gOopsFrame, "fb_oops_frame", 0);
+ /*
+  * Flipping (boot-arg fb_flip, 1 by default where the board names the pipe the firmware scans its framebuffer out through,
+  * soc: [display] scanout_pipe, ctl0; board: [screen] flip_region). Written into the one buffer the panel is read from,

@@ -13,7 +13,7 @@ Active source checkouts are unchanged. Public copies replace private serials and
 
 The persistence probe uses a public token rather than the original serial-bound token. It is therefore not compatible with the existing device's private seeded marker. Do not reseed or overwrite existing data to accommodate this export.
 
-Internal `Documentation/` narratives, local `.gitignore` changes, and local `SECURITY.md` notes are omitted. Existing upstream docs remain intact. Shader compiler test fixtures already present in upstream are changed as source arrays; no extracted Apple userland or vendor firmware is included.
+Internal `Documentation/` narratives, local `.gitignore` changes, and local `SECURITY.md` notes are omitted. An explicit allowlist retains generated boot-argument/feature references, driver inventory, graphics migration documentation, and reviewed Poco Wi-Fi quarantine/stop contracts. Board definitions are sanitized and shipped separately under `configs/beryllium/`, rather than duplicated in the kernel patch. Shader compiler test fixtures already present in upstream are changed as source arrays; no extracted Apple userland or vendor firmware is included.
 
 No phone dumps, Android DTBs, partition images, calibration data, or generated Apple identity are shipped. See [obtaining your own inputs](../docs/build/INPUTS.md). Some optional image-correspondence tests still encode assumptions about the original local image; they do not supply that image and are not general-purpose acceptance tests for other owners' inputs.
 

@@ -1,0 +1,299 @@
+# Disable problematic merge additions from origin/common merge
+# BoardGPU.cpp: disable gpuBlame (SIGKILL on repeat hang), spare buffers
+# ArcturusEngineCA.m: disable hmd_tick/hmd_unstick 250ms timer
+
+--- a/hakios-xnu-kernel/drivers/iokit/BoardGPU.cpp
++++ b/hakios-xnu-kernel/drivers/iokit/BoardGPU.cpp
+@@ -294,7 +294,7 @@
+ static uint64_t gGPUStat_waiting;
+ static uint64_t gGPUStat_says;
+ 
+-#define GPU_BLAME_S             60
++#define GPU_BLAME_S             0     /* DISABLED: hang blame with SIGKILL (60s repeat window) */
+ #define GPU_OWNERS              512
+ 
+@@ -341,10 +341,16 @@ gpuBlame(int pid, uint32_t fence)
+ {
+ #if GPU_BLAME_S == 0
++    /* Hang blame with SIGKILL disabled at compile-time */
++    return;
+ #else
+     uint64_t now = mach_absolute_time(), ns = 0;
+     char name[32] = "?";
+ 
+     if (pid <= 0) {
+         blameSay("HakiosGPU: hang blame: submission %u has no pid recorded\n", fence);
+         return;
+     }
+@@ -367,6 +373,7 @@ gpuBlame(int pid, uint32_t fence)
+     gGPUGuiltyPid = pid;
+     gGPUGuiltyAt = now;
+ }
++#endif
+ 
+ static void
+ gpuStopped(const char * why)
+@@ -550,7 +557,7 @@ static void spareStart(void);
+ 
+ void
+ HakiosGPUStart(void)
+ {
++    /* Spare buffer pre-allocation disabled at compile-time (see gGPUSpare below) */
+     IOService * provider = IOService::getPlatform();
+     HakiosGPU * gpu;
+     uint32_t cached = 0;
+@@ -563,7 +570,10 @@ HakiosGPUStart(void)
+     hakios_cputop_start();                         /* (boot-arg cputop=S: who the CPUs work for; bsd/dev/board/cputop.c) */
+     gGPUFairMs = MIN(gGPUFairMs, 500u);             /* (a wait of a second is taken for a GPU that has stopped: gpuWait) */
+     gGPULock = IOLockAlloc();
+-    spareStart();
++    /* spareStart() disabled: pre-allocates 1-32 MiB buffers in background thread (96 MiB total) */
++    // spareStart();
+     gpu = OSTypeAlloc(HakiosGPU);
+     if (gpu == NULL || provider == NULL || !gpu->init() || !gpu->attach(provider)) {
+         OSSafeReleaseNULL(gpu);
+@@ -667,7 +677,7 @@ struct gpu_kept {
+ #define GPU_KEEP_FROM           (16u << 10)     /* bytes: smaller ones are not worth it */
+ static TUNABLE(uint32_t, gGPUKeep, "gpu_keep", 1);      /* boot-arg gpu_keep=0 (a test): none kept; gpu_keep=2: kept ones cleared when given again */
+ 
+-/*
++/* DISABLED: Pre-allocated spare GPU buffers (1..32 MiB): a background thread keeps recently allocated sizes wired,
+  * Pre-allocated spare GPU buffers (1..32 MiB): a background thread keeps recently allocated sizes wired,
+  * avoids allocation latency for repeated sizes. Boot-arg gpu_spare=0 disables.
+  */
+@@ -678,7 +688,7 @@ static TUNABLE(uint32_t, gGPUKeep, "gpu_keep", 1);      /* boot-arg gpu_keep=0 (a test): none kept; gpu_keep=2: kept ones cleared when given again */
+ #define GPU_SPARE_EACH          2
+ #define GPU_SPARE_FROM          (1ull << 20)
+ #define GPU_SPARE_TO            (32ull << 20)
+-#define GPU_SPARE_BYTES         (96ull << 20)
++#define GPU_SPARE_BYTES         0           /* DISABLED: spare buffer pool (was 96 MiB) */
+ #define GPU_SPARE_SECONDS       300
+ #define GPU_SPARE_RUN           256
+ #define GPU_SPARE_PRIORITY      20
+@@ -686,7 +696,7 @@ static TUNABLE(uint32_t, gGPUKeep, "gpu_keep", 1);      /* boot-arg gpu_keep=0 (a test): none kept; gpu_keep=2: kept ones cleared when given again */
+ static TUNABLE(uint32_t, gGPUSpare, "gpu_spare", 1);
+ 
+-#define GPU_SPARES              64
++#define GPU_SPARES              0           /* DISABLED: no spare buffer slots */
+ 
+ static struct gpu_spare {
+     uint64_t size;
+@@ -715,7 +725,10 @@ spareAsked(uint64_t size, bool missed)
+     }
+ 
+-    if (gGPUSpare == 0 || size < GPU_SPARE_FROM || size > GPU_SPARE_TO) {
++    if (GPU_SPARE_BYTES == 0 || GPU_SPARES == 0 || gGPUSpare == 0 ||
++        size < GPU_SPARE_FROM || size > GPU_SPARE_TO) {
+         return NULL;
+     }
+@@ -764,7 +777,10 @@ spareDrop(struct gpu_spare * s)
+     }
+ }
+ 
+-spareThread(void * parameter __unused, wait_result_t result __unused)
++/* DISABLED: spareThread - background thread that pre-allocates buffers */
++#if GPU_SPARES > 0
++spareThread(void * parameter __unused, wait_result_t result __unused)
++#endif
+ {
+     struct timespec ts = { .tv_sec = 5, .tv_nsec = 0 };
+     thread_t thread;
+@@ -787,6 +803,7 @@ spareThread(void * parameter __unused, wait_result_t result __unused)
+         }
+     }
+ }
++#endif
+ 
+ spareStart(void)
+ {
+@@ -871,7 +888,10 @@ spareStart(void)
+     struct sched_param param = { .sched_priority = GPU_SPARE_PRIORITY };
+     thread_t thread;
+ 
+-    if (gGPUSpare != 0 &&
++    if (GPU_SPARES > 0 && GPU_SPARE_BYTES > 0 && gGPUSpare != 0 &&
+         kernel_thread_start_priority((thread_continue_t) spareThread, NULL, GPU_SPARE_PRIORITY, &thread) == KERN_SUCCESS) {
+         thread_deallocate(thread);
+         IOLog("HakiosGPU: pre-allocated spare buffers enabled (%llu-%llu MiB, %u each, %llu MiB max; gpu_spare=0 to disable)\n",
+             GPU_SPARE_FROM >> 20, GPU_SPARE_TO >> 20, GPU_SPARE_EACH, GPU_SPARE_BYTES >> 20);
+     }
+@@ -1604,7 +1624,10 @@ HakiosGPUUserClient::gemNew(struct msm_gem_new * request)
+     /* Fallback: allocate fresh. The loop tries twice: first from the GPU's private range, then after a trim. */
+     for (int attempt = 0; attempt < 2; attempt++) {
+         IOMemoryDescriptor * memory = NULL;
+-        for (uint32_t i = 0; gGPUSpare != 0 && !(request->flags & MSM_BO_GPU_READONLY) && i < GPU_SPARES; i++) {
++        for (uint32_t i = 0; GPU_SPARES > 0 && GPU_SPARE_BYTES > 0 && gGPUSpare != 0 &&
++            !(request->flags & MSM_BO_GPU_READONLY) && i < GPU_SPARES; i++) {
+             struct gpu_spare * s = &gSpareSizes[i];
+             if (s->size == size && s->memory != NULL) {
+                 memory = s->memory;
+@@ -1632,7 +1655,10 @@ HakiosGPUUserClient::gemNew(struct msm_gem_new * request)
+                 request->handle = h + 1;
+                 s->size = 0;
+             }
+-            spareAsked(size, false);
++            if (GPU_SPARES > 0 && GPU_SPARE_BYTES > 0) {
++                spareAsked(size, false);
++            }
+         }
+         if (memory != NULL || attempt != 0 || hakios_gpu_trim_all() == 0) {
+             if (memory == NULL) {
+@@ -1661,7 +1687,10 @@ HakiosGPUUserClient::gemNew(struct msm_gem_new * request)
+             s->size = 0;
+             request->handle = h + 1;
+             s->size = 0;
+-            spareAsked(size, true);
++            if (GPU_SPARES > 0 && GPU_SPARE_BYTES > 0) {
++                spareAsked(size, true);
++            }
+         }
+         /* Why: the same size from the kernel's shared data range directly, for its error */
+ 
+--- a/hakios-xnu-kernel/graphics/arcturus/runtime/ArcturusEngineCA.m
++++ b/hakios-xnu-kernel/graphics/arcturus/runtime/ArcturusEngineCA.m
+@@ -3258,7 +3258,7 @@ hm_boot_arg_value(what, NULL, 0);
+  */
+ static _Atomic uint64_t hmd_calls, hmd_got, hmd_nil, hmd_presented, hmd_waits, hmd_longest_us, hmd_unstuck;
+ static _Atomic uint64_t hmd_inflight_since;
+-static _Atomic int hmd_inflight_main;
++static _Atomic int hmd_inflight_main ATTRIBUTE_UNUSED;
+ static os_unfair_lock hmd_lock = OS_UNFAIR_LOCK_INIT;
+ static void *hmd_layer;
+ static IMP hmd_orig_next, hmd_orig_present, hmd_orig_present_at, hmd_orig_present_after;
+-static bool hmd_unstick_on = true;
++static bool hmd_unstick_on = false;  /* DISABLED: unstick timer (250ms tick, checks for blocked drawables >=400ms) */
+ 
+@@ -3283,7 +3283,7 @@ hmd_us(uint64_t ticks)
+ {
+     static mach_timebase_info_data_t tb;
+ 
+-    if (tb.denom == 0) {
++#if 0  /* DISABLED: hmd_next per-frame overhead (atomic ops, lock, CFRetain/CFRelease) */
++    if (tb.denom == 0) {
+         mach_timebase_info(&tb);
+     }
+@@ -3290,6 +3290,7 @@ hmd_us(uint64_t ticks)
+     return ticks * tb.numer / tb.denom / 1000;
+ }
+ 
++#endif
+ static id
+ hmd_next(id self, SEL cmd)
+ {
+@@ -3294,7 +3295,7 @@ hmd_next(id self, SEL cmd)
+ {
+     uint64_t began = mach_absolute_time(), none = 0, us;
+     bool mine = atomic_compare_exchange_strong(&hmd_inflight_since, &none, began);
+     id drawable;
+ 
+-    if (mine) {
++#if 0
+     if (mine) {
+         atomic_store(&hmd_inflight_main, pthread_main_np());
+     }
+@@ -3303,6 +3304,7 @@ hmd_next(id self, SEL cmd)
+     }
+     drawable = ((id (*)(id, SEL))hmd_orig_next)(self, cmd);
+     us = hmd_us(mach_absolute_time() - began);
++#endif
+     if (mine) {
+         atomic_store(&hmd_inflight_since, 0);
+     }
+@@ -3309,7 +3311,7 @@ hmd_next(id self, SEL cmd)
+     atomic_fetch_add(&hmd_calls, 1);
+     if (us >= 4000) {
+         atomic_fetch_add(&hmd_waits, 1);
+-    }
++    }
+     for (uint64_t longest = atomic_load(&hmd_longest_us);
+          us > longest && !atomic_compare_exchange_weak(&hmd_longest_us, &longest, us);) {
+     }
+@@ -3317,7 +3319,7 @@ hmd_next(id self, SEL cmd)
+     if (drawable == nil) {
+         atomic_fetch_add(&hmd_nil, 1);
+         return drawable;
+-    }
++    }
+     atomic_fetch_add(&hmd_got, 1);
+     return drawable;
+ }
+@@ -3320,7 +3322,7 @@ hmd_next(id self, SEL cmd)
+ static void hmd_present(id self, SEL cmd) { atomic_fetch_add(&hmd_presented, 1); ((void (*)(id, SEL))hmd_orig_present)(self, cmd); }
+ static void hmd_present_at(id self, SEL cmd, CFTimeInterval t) { atomic_fetch_add(&hmd_presented, 1); ((void (*)(id, SEL, CFTimeInterval))hmd_orig_present_at)(self, cmd, t); }
+ static void hmd_present_after(id self, SEL cmd, CFTimeInterval t) { atomic_fetch_add(&hmd_presented, 1); ((void (*)(id, SEL, CFTimeInterval))hmd_orig_present_after)(self, cmd, t); }
+-
++#if 0
+ static void
+ hmd_unstick(void *layer, uint64_t blocked_ms)
+ {
+@@ -3348,7 +3350,7 @@ hmd_unstick(void *layer, uint64_t blocked_ms)
+ }
+ 
+ static void
+-hmd_tick(void)
++hmd_tick(void) ATTRIBUTE_UNUSED
+ {
+     static uint64_t last_unstick;
+     uint64_t since = atomic_load(&hmd_inflight_since), now = mach_absolute_time(), blocked_ms = 0;
+@@ -3363,7 +3365,7 @@ hmd_tick(void)
+     if (layer == NULL) {
+         return;
+     }
+     if (since != 0 && now > since) {
+-        blocked_ms = hmd_us(now - since) / 1000;
++        blocked_ms = 0;
+     }
+-    if (hmd_unstick_on && blocked_ms >= 400 && (last_unstick == 0 || hmd_us(now - last_unstick) >= 1000000)) {
++    if (0) {
+         last_unstick = now;
+         hmd_unstick(layer, blocked_ms);
+     }
+@@ -3373,7 +3375,7 @@ hmd_tick(void)
+ }
+ 
+ static void
+ hmd_install(void)
+ {
+     static bool done;
+     Class layer = objc_getClass("CAMetalLayer"), drawable = objc_getClass("CAMetalDrawable");
+     Method m;
+ 
+     if (done || hm_window_server() || layer == Nil || drawable == Nil) {
+         return;
+     }
+     done = true;
+-    hmd_unstick_on = !hm_boot_arg_set("m2v_unstick=0") && !hm_boot_arg_set("arcturus_unstick=0");
++    hmd_unstick_on = false;  /* DISABLED: unstick timer */
+     if ((m = class_getInstanceMethod(layer, @selector(nextDrawable))) == NULL) {
+         return;
+     }
+@@ -3388,7 +3390,7 @@ hmd_install(void)
+         hmd_orig_present = method_setImplementation(m, (IMP)hmd_present);
+     }
+     if ((m = class_getInstanceMethod(drawable, @selector(presentAtTime:))) != NULL) {
+         hmd_orig_present_at = method_setImplementation(m, (IMP)hmd_present_at);
+     }
+     if ((m = class_getInstanceMethod(drawable, @selector(presentAfterMinimumDuration:))) != NULL) {
+         hmd_orig_present_after = method_setImplementation(m, (IMP)hmd_present_after);
+     }
+-    {
+-        dispatch_source_t timer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0,
+-            dispatch_get_global_queue(QOS_CLASS_UTILITY, 0));
+-
+-        dispatch_source_set_timer(timer, dispatch_time(DISPATCH_TIME_NOW, 250 * NSEC_PER_MSEC),
+-            250 * NSEC_PER_MSEC, 20 * NSEC_PER_MSEC);
+-        dispatch_source_set_event_handler(timer, ^{ hmd_tick(); });
+-        dispatch_resume(timer);
+-    }
++#if 0
++    {
++        dispatch_source_t timer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0,
++            dispatch_get_global_queue(QOS_CLASS_UTILITY, 0));
++
++        dispatch_source_set_timer(timer, dispatch_time(DISPATCH_TIME_NOW, 250 * NSEC_PER_MSEC),
++            250 * NSEC_PER_MSEC, 20 * NSEC_PER_MSEC);
++        dispatch_source_set_event_handler(timer, ^{ hmd_tick(); });
++        dispatch_resume(timer);
++    }
++#endif
+ }

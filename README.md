@@ -27,7 +27,7 @@ Android bootloader → fastboot boot → UEFI / OpenDuet → loader.efi → XNU 
 
 ## Hardware Status
 
-Summary of existing development reports, reviewed **2026-12-11**. This documentation change did not run a device test. “Reported working” is not a full regression or a daily-use guarantee.
+Summary of existing development reports, reviewed **2026-12-26**. This audit did not run a device test. “Reported working” is not a full regression or a daily-use guarantee. The latest bounded RAM capture restored SpringBoard/Preferences tracing, but no observer was watching, Preferences hit a watchdog kill (`0x8badf00d`) and the replacement process showed multi-second wake latency; repeated responsive Settings/Home cycles and authenticated return remain unqualified.
 
 | Subsystem | Status | Current boundary |
 | --- | --- | --- |

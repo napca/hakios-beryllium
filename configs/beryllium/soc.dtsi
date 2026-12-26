@@ -47,6 +47,23 @@
 		tcs-offset = <0xd00>;
 	};
 
+	// Existing SDM845 q6v5 MSS control layout (qcom_q6v5_mss.c and sdm845.dtsi).
+	// Passive placement only; does not certify firmware ownership or cellular.
+	usb-dwc3 {
+		controller = <0x0a600000>;
+		wrapper = <0x0a6f8800>;
+		phy = <0x088e2000>;
+		sid = <0x740>;
+	};
+
+	modem {
+		rmb = <0x04180000>;
+		pdc = <0x0b2e0000>;
+		restart = <0x0c2b0000>;
+		q6 = <0x04080000>;
+		tcsr = <0x01f60000>;
+	};
+
 	// SDM845 APCS transport; this description does not enable an ADSP feature.
 	ipc {
 		aoss = <0x0c300000>;
@@ -86,6 +103,8 @@
 		// SDM845 TLMM NORTH tile (0x03400000 + 0x00500000): GPIO_CFG(n) = 0x03900000 + 0x1000 * n
 		// matches GPIO 31 (INT), GPIO 32 (RESET), GPIO 33 (SDA), GPIO 34 (SCL) for touch-i2c.
 		tlmm = <0x03900000>;
+		north = <0x03900000>;
+		west = <0x03500000>;
 	};
 
 	adreno {
@@ -105,7 +124,7 @@
 		model = "wcn3990";
 		mmio-base = <0x18800000>;
 		mmio-size = <0x800000>;
-		ce-intids = <446 447 448 449 450 451 452 453 454 455 456 457>;
+		ce-intids = <414 415 416 417 418 419 420 421 422 423 424 425>;
 		irq-trigger = "level-high";
 		smmu-base = <0x15000000>;
 		smmu-stream = <0x40 0x1>;

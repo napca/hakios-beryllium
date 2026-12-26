@@ -1,6 +1,6 @@
 # POCO F1 status
 
-**Reviewed 2026-12-11; experimental, not daily-driver ready.** This page summarizes existing workspace reports, not a new hardware qualification. See [validation boundaries](validation/VALIDATION.md).
+**Reviewed 2026-12-26 (offline evidence update); experimental, not daily-driver ready.** This page summarizes workspace evidence reviewed offline, not a new hardware qualification by this audit. See [validation boundaries](validation/VALIDATION.md).
 
 ## Reported hardware progress
 
@@ -16,13 +16,13 @@
 
 | Area | Current limitation |
 | --- | --- |
-| iOS 27 UI | SpringBoard samples show LaunchServices lock/reseed waits; this is not proof of permanent deadlock or a single root cause |
+| iOS 27 UI | Latest RAM capture restored SpringBoard/Preferences diagnostics and active compositor traces, but no observer was watching. `Preferences[386]` was killed by runningboardd with `0x8badf00d`; replacement `Preferences[407]` was traced with a 2.28 s first wake latency and 342 main-loop turns. Repeated responsive Settings/Home cycles and authenticated return remain unqualified |
 | LaunchServices persistence | Init retained the labeled database state, but readback did not establish a completed reusable LaunchServices database |
 | Wi-Fi | SDM845 remoteproc preparation progresses, but modem loading / ath10k bring-up remains blocked |
 | Bluetooth | UART clocks, power, FIFO configuration, and internal loopback improved; controller response and pairing remain unverified |
 | Audio | POCO F1 uses TAS2559, not Mi 8's TAS2557; speaker/microphone path is not ported |
 | Cellular / cameras / GPS | Not enabled |
-| Reproducibility | Source patches and board inputs exported; clean replay verified, complete clean build and sanitized-export hardware tests not yet performed |
+| Reproducibility | Refreshed source replay verifies 364 kernel and 5 OpenCore files. A fresh assembled public kernel and subsequent board-data updates compile/link with cctools and Wi-Fi backend `none`, using local SDK/dependencies; public loader also compiles/links. The tools suite, including the chip-address architecture assertion, and focused board/USB/modem suites pass. Full workbench is being rechecked. Optional ath10k Linux 7.0.14 inputs are pinned per file and its clean host component rebuild with cctools succeeded from the checksum-verified archive. Complete system rebuild and sanitized-export hardware qualification remain open |
 
 ## Diagnostics and shutdown
 
@@ -32,8 +32,8 @@ Native periodic UFS snapshots can miss late teardown after UFS quiescence. Missi
 
 ## Next milestones
 
-1. Complete component-level license review and clean-build qualification of the exported source/config changes.
-2. Complete LaunchServices/UI diagnosis with authenticated logs and explicit interactive checks.
+1. Qualify counted responsive Settings transitions on a fresh candidate with explicit authorization and an owner-present observer, addressing the observed Preferences watchdog kill and slow first wake; authenticate loader return. Never reuse an attempted image (candidates 01–08 are consumed).
+2. Complete full host regression, [component provenance review](legal/COMPONENTS.md) and full-system build qualification. The refreshed source includes callback, inventory, configuration/reference, pruning, test-path and board-data repairs for SMEM/mailbox/RPMh, modem controls, audio SMMU/TLMM tiles and USB mappings/loader ownership identity. Passing source/host checks do not qualify hardware ownership or operation.
 3. Regress persistent data and normal shutdown without reseeding existing data.
 4. Verify WCN3990 controller communication, then networking/pairing independently.
 5. Port and qualify the POCO-specific audio path.

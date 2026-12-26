@@ -4,21 +4,71 @@
     "kernel": {
       "baseline": "81aa0e7c76d9a6ff1242a58c4d3dc1709766fe8e",
       "patch": "patches/hakios-beryllium.patch",
-      "patch_sha256": "8d8579df5872138e05f41c09f2b8c4d983a3fbab7c17997192943dc315f371f2",
+      "patch_sha256": "b243b8998fe9c562d09f6f60a5542de839e1627bb8d2af80db2a76cd18c9b64f",
       "files": [
         {
+          "path": "CHANGELOG.md",
+          "sha256": "5c50f5335750e8e7275768654a185fcf8cebc748ab8593b96f4f0b200c27375e",
+          "baseline_sha256": "00e70cdce64eabd5cb8818e52856d3e59ae40176ece641eb8d6f8af67e348a96"
+        },
+        {
+          "path": "Documentation/boot-args.md",
+          "sha256": "ea189cc755ac791d93891eaf5138f86c72e3e0d3d72dc9691e1d828c5a3cf2c2",
+          "baseline_sha256": "cd173fd5774d3a71baedbd38cbb9019ae2f4b24a5cf5dd6628735fa7bec2933d"
+        },
+        {
+          "path": "Documentation/drivers.md",
+          "sha256": "8371b28eb302f74195fca8b8e9df1d25d91004292db0b301885eca087ccd6bc2",
+          "baseline_sha256": "d4af3510f8cb815f6166f238b1d7cc45fa4c1485bc527fd8593dcee5aba600bf"
+        },
+        {
+          "path": "Documentation/features.md",
+          "sha256": "1c8e885209a21dc938693c50e7646c6a649e0390f0a128ea0c4a9114342aec92",
+          "baseline_sha256": "2f58f95d49ee7f7548d3d04e1b1ca24de327e063d1890782494a582c02b78d6c"
+        },
+        {
+          "path": "Documentation/metal-glass.md",
+          "sha256": "14a2294697a47698171238bab869342aac58f786bd599faf9484d2e117962de8",
+          "baseline_sha256": "99b30f85638d3be600be8b6fdeda5608d8eb674296a20ad6d9bb407bc0e3fd06"
+        },
+        {
+          "path": "Documentation/metal-plugin.md",
+          "sha256": "1609caeaf83ea3c66245572aa4488256042331ccb35f0ba1d781b4c148b9ccd3",
+          "baseline_sha256": "0f426c48700d7495c8b2d960464d890245a93be89916ed14e1180e5a47081c1b"
+        },
+        {
+          "path": "Documentation/poco-quarantine-audit.md",
+          "sha256": "b99049227bc719efc2c218947b9c126ccb803964a8cf2e573f4b4e5567c2c6c4",
+          "baseline_sha256": null
+        },
+        {
+          "path": "Documentation/poco-wifi-stop-contract.md",
+          "sha256": "9b2b6d5e2986db9fb78d4a22637ecb6fbc0e397626bc0c7cd4ae60c415ceeaf8",
+          "baseline_sha256": null
+        },
+        {
+          "path": "Documentation/whats-new.ru.md",
+          "sha256": "c0948e162d4c6444b2cbab819d8baa11c599f3e3031a56eff66d812014199e26",
+          "baseline_sha256": "5db2bd94215d2ea1ce03b78ad201055a05cd07f650f3b9837ac3e29b31963dec"
+        },
+        {
           "path": "MAINTAINERS",
-          "sha256": "68113700ce21f344e755c13de7be0fa5c2294ca5bdbbfce1ec3b06939412953f",
+          "sha256": "7bd2ccc686581858231aa16253cb1bd6bbe4ead627bc413f7a38ddae8b3103ca",
           "baseline_sha256": "1341f9b5bd1c240f24c7222d4096b3c83c944b8df8efa9a803433cfab7268916"
         },
         {
+          "path": "NOTICE.md",
+          "sha256": "e57ae3c5c7c6f40af6fbce4c5955aba8add50ad0e07d855500ed2d494949a6bc",
+          "baseline_sha256": "07922ff7f4dcafe5e193f6b2cd45fe33701f891d113f458974d3feebd40ee4ba"
+        },
+        {
           "path": "arch/arm64/boot/README.md",
-          "sha256": "8cb1a4e2110f035d2d3cf13a8655f7bb605e0281feb252a9161ad6dab9157f25",
+          "sha256": "9579db74fd064f55b7f5a207da22e6226794153a97e4d28a0f4686ac8f2ab9a5",
           "baseline_sha256": "30bf0f16ad6139c3e3d2b049df65016e89cd0ec3cb3a44ef46973660f76d4ea4"
         },
         {
           "path": "arch/arm64/boot/dts/README.md",
-          "sha256": "4db2d15d0d0b245639acc7edc87997e74d50ccf70430cb94d144f89c73e2da8f",
+          "sha256": "76d820f388d4abc8f0e488fc0fa169696d17bdfe6344bc650eb67ce16734efb0",
           "baseline_sha256": "4b721426fc714ac471a611984350653dafacefba7abd99aa1f8ddd0cead89e11"
         },
         {
@@ -28,7 +78,7 @@
         },
         {
           "path": "arch/arm64/boot/dts/_template/soc.dtsi",
-          "sha256": "4cade59d9ed6b47b8687ddc7462b07a56451105fdcf05cab0689fe8c5f26c954",
+          "sha256": "b08c3f9e4ba971b8103e7485ee9fa95f7a22cd63ac87e79746304f0cc5dc0c15",
           "baseline_sha256": "1fb22d06d6e60ee36b552c9c0a5a7e2e65269962eb5a3ae200d623a7d18e5e2b"
         },
         {
@@ -48,7 +98,7 @@
         },
         {
           "path": "arch/arm64/boot/src/oops_final.c",
-          "sha256": "bc58644268424b1f2b05de6ebcce8f9041aa803c1fcb637efb311dd1aac62522",
+          "sha256": "dc54d703366e44d1c3060ae809e41931373815e44a8aa9e1de4d07c70161664f",
           "baseline_sha256": null
         },
         {
@@ -63,7 +113,7 @@
         },
         {
           "path": "arch/arm64/boot/src/platform.h",
-          "sha256": "60ed68a070127caad63d4656c2409f3ce016eeda030544cc325f9dbc8b75f67d",
+          "sha256": "a0bbabe24bbc06efa2f1b4e76975c4ab5c10f38bde1013b3ebc537cf0db7f804",
           "baseline_sha256": "5c24d7fe9f95fc5a0603e236afe61a9b332b20bbe4d2911828ab8435e4a8d5e4"
         },
         {
@@ -73,7 +123,7 @@
         },
         {
           "path": "arch/arm64/boot/src/usb.c",
-          "sha256": "be0860b4db726865eb6fdc0c57f212a9f2d694ebd06529460a69b98f526c88c0",
+          "sha256": "7ef8d959494f523c66a635ced077b16d5f8d48bd4a1b54b38c0250ae700f0c04",
           "baseline_sha256": "647386995d9eedd65f2d4672dd73150e6e42824fc2b09fb6ffbdb95b842b9bd0"
         },
         {
@@ -87,13 +137,23 @@
           "baseline_sha256": "5ea47a5af0a52ca9861320a2d2389e23ded31723bb4d248614896dc9f6c17a21"
         },
         {
+          "path": "arch/arm64/configs/qcom_generic_defconfig",
+          "sha256": "1d9d27c57a188d8fd7596005c60d4b9300d256cc0a378d55e8d2224a228be79f",
+          "baseline_sha256": "dbf1b1939ca20e3b941a9602fe84857ad785728c912426cad697ffb4aea9bf74"
+        },
+        {
+          "path": "arch/arm64/configs/qemu_metal_debug_defconfig",
+          "sha256": "a23bee00225cded2db7ccebe4ae864d9b50b94213df35f57db2e65a5349c987b",
+          "baseline_sha256": "1fa43b48e733b209d5560af696864e2ce8bf459317f607c32d80c087f0af1076"
+        },
+        {
           "path": "arch/arm64/kernel/gic_v3_irq.c",
-          "sha256": "ad2ff0884e09f7104d9696b07d646db60d865fa91aecb14ca6d12a81b225990b",
+          "sha256": "66affaf1922a87c072d3cf0a881e59c4cf6ce6b9f05330b7115a2c50c0d84851",
           "baseline_sha256": "70e015b5130d44aac3a9862fb4f01b2467312b013d69d2533080a45ec3cccfc9"
         },
         {
           "path": "arch/arm64/kernel/loader_return.c",
-          "sha256": "913f6093ce4946fed58836eae1825b8d25dc9ad473c0e13115ba2fa267b60616",
+          "sha256": "83f8fb12beeabe94661628ef08ac619566cc17c6147e3d9aecdccbf5bd69cf1d",
           "baseline_sha256": "59ea7555d0298069c37926a0bcf24ed6ded3bd6f5772395ce62fc7b1f1332a46"
         },
         {
@@ -125,6 +185,16 @@
           "path": "components/brightness/inject_brightness.c",
           "sha256": "3661e64aad9a8f3de5b073a202d31239e4a688e3ea89a753df90046c9cc7f904",
           "baseline_sha256": "3543859fe5b34e23ceb7f695451105f90ee0a80b7be27d6df0fc49bd4e38151a"
+        },
+        {
+          "path": "components/upstream.dts",
+          "sha256": "6575775cae2bb163e69367a7e33a342162e055966ca2e845b222fee5311175ce",
+          "baseline_sha256": "be77c56c3f652bbe3ccad49fc740eace9eec502488f3249b68e577be92281dcf"
+        },
+        {
+          "path": "darwin/README.md",
+          "sha256": "3abe01b9c82969fdb66fde815245e5271fd6bd5c52256fa4b77b7c0caea07fb8",
+          "baseline_sha256": "688323fe0c391abd854ab2a8fa7ed1520de6d024269f422978718afa9cd1a5e0"
         },
         {
           "path": "darwin/tools/package-system-helpers.py",
@@ -243,7 +313,7 @@
         },
         {
           "path": "drivers/board/board.h",
-          "sha256": "092d9e18a6fa257b5669ec168a27743d9caa04493bf91c78005bdd287d103c56",
+          "sha256": "8a88654f838fda405930e8c901b599eb20ba1aeac1960ec6108dd1a827d03ff6",
           "baseline_sha256": "808182ea92af6033b2435b933b30ff70d325cc319808593db6204d3c114190c5"
         },
         {
@@ -298,7 +368,7 @@
         },
         {
           "path": "drivers/board/mi8_audio.c",
-          "sha256": "e5cb6ccd6a120d2fb39f7950d9463e335d5393a17db665f3861d9a3c89596c5c",
+          "sha256": "ecf0c4408e08115d115634f0a5b3ce08a3a0e831e132ba71e25a8e0fda036bb9",
           "baseline_sha256": null
         },
         {
@@ -338,7 +408,7 @@
         },
         {
           "path": "drivers/board/mi8_audio_smmu.c",
-          "sha256": "1ee4e7a5dabcaab2d53296686fcdd28cb6263f77741808957c805c37f1947101",
+          "sha256": "4ecdbf1c7c62973522353f16ee7d1d3cdad0f1fbeb00203abfca28a114191ac8",
           "baseline_sha256": null
         },
         {
@@ -393,7 +463,7 @@
         },
         {
           "path": "drivers/board/mi8_rproc.c",
-          "sha256": "c42d51a02a0da0c713f0210f75a9eaac0a961b043e84393ea86c3f02da01a705",
+          "sha256": "8e605ac238622b4ad7a9f0703228adf23a6973c315f6cb8173596f90f0c4b692",
           "baseline_sha256": null
         },
         {
@@ -443,7 +513,7 @@
         },
         {
           "path": "drivers/board/peripheral.h",
-          "sha256": "2ae398564d4894ce836d08d493246de10322380010ae37db2e0db10ff4da62c3",
+          "sha256": "152a7d7760c312c82d4ef98e179f2707897bcb46302f7b728f1d4f66476fe5dc",
           "baseline_sha256": null
         },
         {
@@ -488,12 +558,12 @@
         },
         {
           "path": "drivers/board/usb.c",
-          "sha256": "1256b2fd14cb3020de8ad463ab741e49141dbdc1e27f23166974fa6f40e8b260",
+          "sha256": "b4f91a859e5f9cae6522e93bc5ceba55436901e6c7b8e352bc6cc9957bdc97f0",
           "baseline_sha256": null
         },
         {
           "path": "drivers/board/usb_owner.h",
-          "sha256": "a8476b0a39388601a41dc3e8e38aff6ea214e90c8b6219686dae783fc7b04e7b",
+          "sha256": "9e585bf0b9fe05d20763e042068bc3af62cc6a8d1c1b39bfbdb2142de20cb79a",
           "baseline_sha256": null
         },
         {
@@ -627,6 +697,11 @@
           "baseline_sha256": null
         },
         {
+          "path": "graphics/arcturus/tools/mesa/darwin-sdk.patch",
+          "sha256": "f19df66cd8d97dc50ffa3abdab9cf038b5f948f0dfabf3d19cc3d4b1254dd3f8",
+          "baseline_sha256": "3a4ba5260b5c78a6e1a8b81df760106d3420399879e6910ac7a27d605571d9ad"
+        },
+        {
           "path": "graphics/arcturus/tools/mesa/freedreno-type-traits.patch",
           "sha256": "8acc1be38f53d07add459263325c0da24564bfbb6b18fe10a37f48c1c8184662",
           "baseline_sha256": null
@@ -717,13 +792,18 @@
           "baseline_sha256": "603e967b4c4aaeed2b1c31587f1fade658fbe250606e8c417a13b61ac5874ed1"
         },
         {
+          "path": "kernel/lx/ath10k-inputs.json",
+          "sha256": "ae78dac144e129ff7cf3963705f74ea45d5c8290ae4751819da65cfc28c33e89",
+          "baseline_sha256": null
+        },
+        {
           "path": "kernel/lx/ath10k-patches/ce.c.patch",
-          "sha256": "10f550d3f2d74536eca9db8f9f1e86f23d136a089a00d390c1d431df6f83c77a",
+          "sha256": "f24e0241a2f7bc320acf31c92f15f018b2c607daccbec639084ea3861c379369",
           "baseline_sha256": null
         },
         {
           "path": "kernel/lx/ath10k-patches/htt_rx.c.patch",
-          "sha256": "0bd01e0ceffaf43904bcf7a3fba3a9afdae3db27bd13651f917082ae6154339d",
+          "sha256": "0e5bb95c349dc695e3370c0ad7f2994536560bbbb6e37818b19d93a27cd615dc",
           "baseline_sha256": null
         },
         {
@@ -738,7 +818,7 @@
         },
         {
           "path": "kernel/lx/ath10k-patches/snoc.c.patch",
-          "sha256": "1f242c6beb00b4d30994f5844f874758eada328e02a4f605f4e261814bdfae91",
+          "sha256": "18c85ce86fee42e1855efceabcde99eba20eb97e1acb5f2900ff845b0654d329",
           "baseline_sha256": null
         },
         {
@@ -753,7 +833,7 @@
         },
         {
           "path": "kernel/lx/build-ath10k.sh",
-          "sha256": "c03626a9ce664b7e589299647c7c0c5a80f5dd489f52957d6b77e38c2bdfe272",
+          "sha256": "75a9f4a51912887bb8beedcfb82a4f9ae83c9cc0387ed43d1895ad623a197bf8",
           "baseline_sha256": null
         },
         {
@@ -828,7 +908,7 @@
         },
         {
           "path": "kernel/lx/include-ath10k/lx_ath10k_prelude.h",
-          "sha256": "7c4174874a754ab0648a60516ba775fef602a4e4c2ac1107c774f52c0bc32410",
+          "sha256": "a755cb6693124ff81628dbcbe2fec5d5c2190ec1b06e4632c36a449b68c91367",
           "baseline_sha256": null
         },
         {
@@ -853,7 +933,7 @@
         },
         {
           "path": "kernel/lx/src-ath10k/lx_ath10k_bus.c",
-          "sha256": "19d40f030c5cb9dfd3b5482becf6e1f657acd184f52f8ba3d8d370a7510aa670",
+          "sha256": "d109c4489e9f5fc3c37379bdc9001d86cea11fb6e86e8dee355ccaf3b63f3d69",
           "baseline_sha256": null
         },
         {
@@ -873,13 +953,18 @@
         },
         {
           "path": "kernel/lx/src/lx_base.c",
-          "sha256": "87e57e1e4d64dc46ec3186c6d217fceec99ef0e9cecd46118528a5675de55fce",
+          "sha256": "a9acae7542d47e5246b0f7a10ad8c53639fb2ddc9beeceeb6a9e67167c106abc",
           "baseline_sha256": "a27fa88a338fc4a3ac61144a2a896ec2563b59853e5668ae942d068206f8bf40"
         },
         {
           "path": "kernel/lx/src/lx_bus.c",
           "sha256": "7b1bbeb5a4e8d6c37abc49987fa3e6ba167e6cf7963cc9c1c8934c58b6d4b95f",
           "baseline_sha256": "4d06cd228eb42f2e1161835f473409da69c10d16c6011de5ace1a82e96b5bab4"
+        },
+        {
+          "path": "kernel/lx/stage-ath10k.py",
+          "sha256": "9d96b01cc9186a984bb87e9360e1bcb3dd8757d6f9a9b26a93d1d7f0eb2855e9",
+          "baseline_sha256": null
         },
         {
           "path": "kernel/patches/0001-build.patch",
@@ -907,8 +992,23 @@
           "baseline_sha256": "311ce5d5abfff5e51ad2c5b323f35997fe17399bf476c907767f0e8de39f8e75"
         },
         {
+          "path": "scripts/README.md",
+          "sha256": "57762caea9515c370c480b493ed4592f67e83290b0c70ea6f513deca15afd13f",
+          "baseline_sha256": "4be647db83ab308eabe0a15945fbe4835dbce2ac4dc27d21b2b8cfc24e95d24a"
+        },
+        {
+          "path": "tools/README.md",
+          "sha256": "5957c32efe84558da46f460cb1db0744adbb94a9d04e4066b5651135c9976312",
+          "baseline_sha256": "3cefada38e1b719078f7a86e1e9b7412d72831cb6359065a84fd17779665c634"
+        },
+        {
+          "path": "tools/apfs/check-image.sh",
+          "sha256": "1662ca34f9d4cfb1c4c38b9fc3b11700b212834f6b38cc069eae30ae23cf587f",
+          "baseline_sha256": "80254dfe1b74e59b7826822a9c08d76b73cb0433d8cc4e31c565c103fef0c0c7"
+        },
+        {
           "path": "tools/boards.py",
-          "sha256": "8a06a7ad2b5d9e0c5205a2d3ef7c1e127b7381dc41cd14ff67170d4791664d29",
+          "sha256": "e504a036ae15f45c913f5fc7df1bc1175b83e9f9cb309f39cbb75cfc8d89a49d",
           "baseline_sha256": "a37d3229a21f1385b37519ea5410e8078c059a0e0e10030f63e9ca790bfdcce0"
         },
         {
@@ -972,9 +1072,19 @@
           "baseline_sha256": null
         },
         {
+          "path": "userland/userland/src/inject_sb.c",
+          "sha256": "cf5f7a1f2480164919f85131496e58ae510776c25c377dea28215cdffcb9b0a5",
+          "baseline_sha256": "683b8dcba82c926dab6e5b65a2f12b56fea2eeaffe5e22005d7a41cbbb5ca39c"
+        },
+        {
           "path": "userland/xnu-env.sh",
           "sha256": "3c1627dbb5a3f2c1d79f135c5c1803fa18f99c0f700519ee10c777e79fba2100",
           "baseline_sha256": null
+        },
+        {
+          "path": "workbench/README.md",
+          "sha256": "adca518293c7eb3f1e1711f284ee1e11c31fcf30c2f3087ffa60cefbbafb0fa1",
+          "baseline_sha256": "771e7df1cb00a529440b2611177d3774c1273f49c2eb4237390f4a56df961d5a"
         },
         {
           "path": "workbench/adreno_driver_test.c",
@@ -983,7 +1093,7 @@
         },
         {
           "path": "workbench/adsp_driver_test.c",
-          "sha256": "f89d4fbe6c8547cec783051b523358f2e639745e0cf03d1a540f5fde11929d3e",
+          "sha256": "b954116fd305653bebb3e772bcfe9850e05e18febe9d3364d1e2e9cbf94ab99a",
           "baseline_sha256": "be120eb0390a29c817f2a0d77b7640fc499cc83b7985864b4d30efde6538dc71"
         },
         {
@@ -1027,6 +1137,16 @@
           "baseline_sha256": null
         },
         {
+          "path": "workbench/ath10k_inputs_test.py",
+          "sha256": "98c5c53f1da8b661e68b59df27f1fc0a4d9a1c17260b78016e9713e5867dab40",
+          "baseline_sha256": null
+        },
+        {
+          "path": "workbench/audio_plugin_test.c",
+          "sha256": "af74596ef592772bba4beee623288549bf6571c364836eae9c887a18e2074c3d",
+          "baseline_sha256": "014155df5bfb61599d5756c3a703b382db7bb4dbeead1fd56b627b064c273139"
+        },
+        {
           "path": "workbench/backlight_driver_test.c",
           "sha256": "d94ef73c9f4f295a52c113a814fc572745fa680f8655fde50d669e778d969452",
           "baseline_sha256": "c508668508e0f9d6d4bab1d098f4ebb4d769dc365cf96283026e2aea77d037f9"
@@ -1053,7 +1173,7 @@
         },
         {
           "path": "workbench/boards_test.py",
-          "sha256": "82101832ab9e29b10b2ccf28541f45e2630cb37d07d1b6d7a0c641aceaa8361e",
+          "sha256": "9ab1000b2c6eb38dbd5d4529337d06bb648fb9b7df942210d7f455c44e5f5b0c",
           "baseline_sha256": "ef3d64f861d6158ef169e78cb92e4fb3bcdfcf3e11eead18c7fd2ef50923b994"
         },
         {
@@ -1098,12 +1218,12 @@
         },
         {
           "path": "workbench/cb_barrier_test.py",
-          "sha256": "b1d0ccc5e69da872319528861d5e75a19aba6e1b9cb2533a4f5b4a67db7a5b6f",
+          "sha256": "0ded7bbd44c8c221aefd14d2fad895aa93f0e2528ee20279893e34161d5b3710",
           "baseline_sha256": null
         },
         {
           "path": "workbench/darwin_tools_test.py",
-          "sha256": "f463772fe6af61d79a5bbf9a67c5f47c7742b423331f33ccb6baca18b389d3b5",
+          "sha256": "355c908ef725ef8e2c509c28a9e16b3235c9c294e6d104117d9e6bce051ea93d",
           "baseline_sha256": "108fa195b02e856d7bf93488b8b3b3bff1f394eb45f1a081cab3c69ee5130c51"
         },
         {
@@ -1173,7 +1293,7 @@
         },
         {
           "path": "workbench/gic_v3_irq_test.c",
-          "sha256": "e91b83bd3c221a808ac6fd653830818c3b2afee2a7efb54bb4e6bac06d30ed35",
+          "sha256": "986830deacb73a7b481a52ff8a67ef2a56f6f60a81010186f9a57ad0802ac0b6",
           "baseline_sha256": "666366e1744b6e830f9a68f2418dff0accf9b67da7330eb194da95fddfd020d4"
         },
         {
@@ -1228,7 +1348,7 @@
         },
         {
           "path": "workbench/imported_entry_gate_test.py",
-          "sha256": "f5a90f75356de47dcb6eab71a407705da418efbbcddf63fa74fbf74b1cfb3834",
+          "sha256": "c2b78cd8dc233ebccd9a94edade4fc71b0c15bb0b9b548d6440fc327fdba703b",
           "baseline_sha256": null
         },
         {
@@ -1268,7 +1388,7 @@
         },
         {
           "path": "workbench/loader_return_console_test.py",
-          "sha256": "0a40dd21cd017e7f4699378072c102c69965cd743e6d6a5064fef72434999a8e",
+          "sha256": "3a59043c7d45c1df1c54495ec0fffbadb5f89c58dcb24567b9cd08bb65cb1b1d",
           "baseline_sha256": null
         },
         {
@@ -1318,12 +1438,12 @@
         },
         {
           "path": "workbench/lx_snoc_import_negative_test.py",
-          "sha256": "60a0b0a853f8f3df6f6c1a041d2519fe084ac090d313676581d703ac8d531af2",
+          "sha256": "3dd94fda48607fae9bc5cdec9ee2e09db04849a59bfe9fd9fbe2ff50549f3442",
           "baseline_sha256": null
         },
         {
           "path": "workbench/lx_snoc_import_test.py",
-          "sha256": "93a99dfc0316e0ffe5d94cf16ddeba7385c9a7cbb5fbf948ace1a6847446a0cf",
+          "sha256": "23c050871bf6354c30bbc41c0f927be05190bbf62e6b26d1226a54f026e7929a",
           "baseline_sha256": null
         },
         {
@@ -1332,13 +1452,28 @@
           "baseline_sha256": null
         },
         {
+          "path": "workbench/lx_snoc_publish_test.h",
+          "sha256": "c3c5a877b2307295172ad8673ef1e71153a8225df2bc5e3c6bee3c3fe84456cc",
+          "baseline_sha256": null
+        },
+        {
+          "path": "workbench/lx_snoc_retry_test.h",
+          "sha256": "0f2b8eff07be2c9a8b4c4f0e7d1366477115079afa3b473b4cb74fc290cf47e3",
+          "baseline_sha256": null
+        },
+        {
           "path": "workbench/lx_snoc_rx_test.h",
-          "sha256": "4d1ed736d5f8d3a026b43dfd54a0e116b45941bc7d8177446b3daea5de435a71",
+          "sha256": "a06c08e4ff6260fbaf273ecaf8e7de19f4827b6f65d0a474c861554ff06dec00",
           "baseline_sha256": null
         },
         {
           "path": "workbench/lx_snoc_service_test.py",
           "sha256": "4f3582b84aee47edd0d17b45ebdec565f28e0546ee97a8a2fa1204a757d774a1",
+          "baseline_sha256": null
+        },
+        {
+          "path": "workbench/lx_snoc_start_test.h",
+          "sha256": "be1358911b14fc82e0da563a7833540cf7a30c7cbbc9a02cabe2340dbbab7962",
           "baseline_sha256": null
         },
         {
@@ -1403,7 +1538,7 @@
         },
         {
           "path": "workbench/mi8_mss_halt_test.py",
-          "sha256": "447ad54fa6c377b80c043db147c988c7e3961b35302c619b74632676e22dc7ed",
+          "sha256": "0e2a3d2b4274b633bb271e7449a06de5923f95a0ba04a4fff79fa55eab6bdbd0",
           "baseline_sha256": null
         },
         {
@@ -1433,12 +1568,12 @@
         },
         {
           "path": "workbench/mi8_wsmmu_test.py",
-          "sha256": "eff3da269fcd579f4d79da8632b3b96059baa72cbe9c3e1b3ab36053da67d0a5",
+          "sha256": "5a792a5194a5c993721d7074744ab11e84215ffb91f158eccddb522c323eb862",
           "baseline_sha256": null
         },
         {
           "path": "workbench/native_console_test.py",
-          "sha256": "52a20ba09a5262ec10ab7afd822738423a4df379dbb1838fa5bf180156adacd3",
+          "sha256": "d380aea4755ca2a088569633deb343b21d85fcabda9162479d268ed729e85959",
           "baseline_sha256": null
         },
         {
@@ -1448,7 +1583,7 @@
         },
         {
           "path": "workbench/peripheral_test.c",
-          "sha256": "4304059224b5c447152447c93159b6eff55827741e25cc71b88bf034322aee6b",
+          "sha256": "3323a3c778ad758259444a586c0e1af8bd450112d4378aec21e597f6709cdb95",
           "baseline_sha256": null
         },
         {
@@ -1512,6 +1647,11 @@
           "baseline_sha256": null
         },
         {
+          "path": "workbench/porting_test.sh",
+          "sha256": "76c638bfa432e46abbbcb69d7bf43e601be109a6219dd5b4e916b20cabbf8f76",
+          "baseline_sha256": "ba9b972ae692cb5b852842631eca32eaf86e8f53f79ba9570060fec0192ca4f7"
+        },
+        {
           "path": "workbench/preamble_retry_test.py",
           "sha256": "a6d5ad8f42c9aa9de3d3b0b7074c46379a6efbf7eb452a9634b95ce86efd6ae3",
           "baseline_sha256": null
@@ -1528,12 +1668,22 @@
         },
         {
           "path": "workbench/run.sh",
-          "sha256": "f9c09de1e6f487734b8abc8fd695ab2db2b78e6deda194a2bc7ed11cc2dd5cc0",
+          "sha256": "94ba979d784f0c8c8f89d926a088442f672d066a5a662815e93b7b25ae4e7c5f",
           "baseline_sha256": "960980717702880ab951342eaf85f3fedf2c048ba7537594a5a60297804e1697"
         },
         {
           "path": "workbench/shared_hardware_integration_test.sh",
           "sha256": "062c93a3a974845372ecdcc3e3f8aa61b413561b545f6351613d204d91672e9c",
+          "baseline_sha256": null
+        },
+        {
+          "path": "workbench/springboard_remote_test.c",
+          "sha256": "34e4a14a4f34682bda4d151ee09c03efbe9815a87d0f3b6c10334872d2827cb3",
+          "baseline_sha256": "6b57fc02e10bfcbe8c6cabbec79aee41b4c650672eb6cda776a3092318d3c5de"
+        },
+        {
+          "path": "workbench/springboard_remote_test.py",
+          "sha256": "f79ac08ed5a028171c7218d4c7a590be20f5e464b8cc94db96c2e96c9eb82206",
           "baseline_sha256": null
         },
         {
@@ -1548,7 +1698,7 @@
         },
         {
           "path": "workbench/task_ports_dispatch_test.py",
-          "sha256": "2efa412953f0219d24e652dd9d855e1f98168555076f184c4fcc572063936409",
+          "sha256": "5d1a0ceaabb3ea0dbeaa1a95e561327392d26410b30c145b7c1716aebc8a32ab",
           "baseline_sha256": null
         },
         {
@@ -1558,12 +1708,12 @@
         },
         {
           "path": "workbench/task_ports_mig_test.py",
-          "sha256": "c78fd38d8c2f9195d4980e0a80cad6d233ef869a870a1b69aa4aefaf4f42a2d1",
+          "sha256": "90d1cffeb3e3866c3f55d55624e6f8d8f6a95d87fdd89f33a49631fc1e988f2e",
           "baseline_sha256": null
         },
         {
           "path": "workbench/tools_test.py",
-          "sha256": "301e0d285de85f2a8fce06fda8696baf14f8b5db5cf5f620d4d419b6a8db17b6",
+          "sha256": "3752d427a563adebc07365f2324691a0cea8c7223c26d53a7f85a306deaf3a54",
           "baseline_sha256": "0c88b5c52bb274f56a7426b8b7c3ac08c48bad6bbbdfe14e203371210bcf3aa5"
         },
         {
@@ -1608,12 +1758,12 @@
         },
         {
           "path": "workbench/usb_dma_test.py",
-          "sha256": "4b6c45e48de8b6a530a132c5fe2f763c1be685ac5233d758ed30156e5e8ca52d",
+          "sha256": "c575731726345a6d77fb0468952162e3e42c4aba83b75bc65060e2a8bb6cca84",
           "baseline_sha256": null
         },
         {
           "path": "workbench/usb_lifecycle_test.py",
-          "sha256": "c7fba9885444237ba8132190dbe8f762ae467684e916083b0ae45fad6799f4bd",
+          "sha256": "a45bff0faa345fdb4b32e6fcffa9815762869457ad83bbb8dc75c13de4c259cf",
           "baseline_sha256": null
         },
         {
@@ -1623,7 +1773,7 @@
         },
         {
           "path": "workbench/usb_phy_test.py",
-          "sha256": "db61a7513a2e840d784ca8691b149d494c92d4ba45b50563108e447ac58e6023",
+          "sha256": "9a2989bc887bd65441d8351ea300f2c37dcbd4166b8c1ff15a6be6d5c703f9d6",
           "baseline_sha256": null
         },
         {
@@ -1718,15 +1868,15 @@
     },
     {
       "path": "patches/hakios-beryllium.patch",
-      "sha256": "8d8579df5872138e05f41c09f2b8c4d983a3fbab7c17997192943dc315f371f2"
+      "sha256": "b243b8998fe9c562d09f6f60a5542de839e1627bb8d2af80db2a76cd18c9b64f"
     },
     {
       "path": "configs/beryllium/soc.dtsi",
-      "sha256": "eff43395e6c4b196ea4889ac132d50b1925abe2160354393cdfa1c64b00fccc6"
+      "sha256": "78243b10b7c8e334bf6b0f70205d7d693d3ac2ee6be7489554ebd56a50c258de"
     },
     {
       "path": "configs/beryllium/board.dts",
-      "sha256": "6a4cca5ac37fc7bf946b715f62e9afd21f20573af9b0b099a9e1b75e408582c8"
+      "sha256": "5c308ddc6c42b3b4b19bfaed0731bf8f0f17b4b7e7cbb4adcc746ade58b849db"
     }
   ]
 }

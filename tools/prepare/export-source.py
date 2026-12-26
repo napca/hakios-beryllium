@@ -12,6 +12,19 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[2]
 KERNEL_BASE = "81aa0e7c76d9a6ff1242a58c4d3dc1709766fe8e"
 OPENCORE_BASE = "f6ce870d39b4f38bdafbb49fa5cf1804f4cf0afb"
+# Source references and reviewed, public subsystem contracts travel with their
+# code. Other Documentation entries may contain local device/run narratives.
+PUBLIC_DOCUMENTATION = frozenset({
+    "Documentation/boot-args.md",
+    "Documentation/drivers.md",
+    "Documentation/features.md",
+    "Documentation/metal-glass.md",
+    "Documentation/metal-plugin.md",
+    "Documentation/whats-new.ru.md",
+    "Documentation/poco-quarantine-audit.md",
+    "Documentation/poco-wifi-stop-contract.md",
+})
+FINAL_EXPORT_NOTICE = "/* PUBLIC EXPORT: zero GPT identity; writer disabled unless privately configured. */\n"
 
 
 def git(source, *args, **kwargs):
@@ -33,7 +46,7 @@ def sanitize(path, text):
 	/* Public source has no qualified logging partition. */
 	(void)lun; (void)blocks; (void)header; (void)e;
 	return false;""" + text[end:]
-    if path == "workbench/ufs_discovery_test.c":
+    if path == "workbench/ufs_discovery_test.c" and 'getenv("POCO_GPT_PRIMARY")' in text:
         start = text.index('\tconst char *path = getenv("POCO_GPT_PRIMARY")')
         end = text.index('\tuint8_t *e = entry(u, 10);', start)
         text = text[:start] + '''\tle64(u->header + 32, u->blocks - 1);
@@ -57,10 +70,18 @@ def sanitize(path, text):
         text = re.sub(r"((?:efi_guid\s+(?:unique|disk|disk_guid)|\.unique_guid)\s*=\s*)\{[^{}]*\{[^}]*\}[^}]*\}", r"\g<1>{0}", text)
     if path == "arch/arm64/boot/src/oops_final.c":
         text = text.replace("#ifdef HAKIOS_LOADER_OOPS_FINAL", "#if defined(HAKIOS_LOADER_OOPS_FINAL) && defined(HAKIOS_OOPS_DEVICE_CONFIGURED)")
-        text = "/* PUBLIC EXPORT: zero GPT identity; writer disabled unless privately configured. */\n" + text
+        # Keep the loader-part declaration first (the loader inventory checks it)
+        # and make a second export of reviewed public source byte-identical.
+        text = text.replace(FINAL_EXPORT_NOTICE, "")
+        first, separator, rest = text.partition("\n")
+        if first.startswith("/* Part of the loader (included by loader.c, not compiled alone): "):
+            text = first + separator + FINAL_EXPORT_NOTICE + rest
+        else:
+            text = FINAL_EXPORT_NOTICE + text
     if path == "workbench/loader_oops_final_test.c":
         # Synthetic host fixture only; production writer stays disabled by default.
-        text = "#define HAKIOS_OOPS_DEVICE_CONFIGURED 1\n" + text
+        fixture_flag = "#define HAKIOS_OOPS_DEVICE_CONFIGURED 1\n"
+        text = fixture_flag + text.replace(fixture_flag, "")
     return text
 
 
@@ -68,18 +89,24 @@ def export(source, baseline, output, name):
     changed = git(source, "diff", "--name-only", "-z", baseline).decode().split("\0")
     new = git(source, "ls-files", "--others", "--exclude-standard", "-z").decode().split("\0")
     paths = sorted(set(changed + new) - {""})
-    # Internal run narratives are not source inputs. Keep upstream documentation unchanged.
-    paths = [p for p in paths if not p.startswith(("Documentation/", "graphics/arcturus/validation/fixtures/"))
+    # Internal run narratives are not source inputs; ship explicit public source
+    # references so MAINTAINERS and the generated bootargs remain reproducible.
+    paths = [p for p in paths if (not p.startswith("Documentation/") or p in PUBLIC_DOCUMENTATION)
+             and not p.startswith(("graphics/arcturus/validation/fixtures/", "arch/arm64/boot/dts/beryllium/"))
              and p not in (".gitignore", "SECURITY.md", "AGENTS.md", "TASKS.md", "PROGRESS.md", "BLOCKERS.md", "SKILL.md")]
     records = []
     with tempfile.TemporaryDirectory(prefix="beryllium-export-", dir="/tmp/opencode") as tmp:
         repo = Path(tmp)
         subprocess.run(["git", "init", "-q", str(repo)], check=True)
         # A disposable index references baseline objects read from the source object store.
-        env = dict(os.environ, GIT_ALTERNATE_OBJECT_DIRECTORIES=str((source / ".git/objects").resolve()))
+        objects = git(source, "rev-parse", "--git-path", "objects").decode().strip()
+        objects = (source / objects).resolve()
+        env = dict(os.environ, GIT_ALTERNATE_OBJECT_DIRECTORIES=str(objects))
         subprocess.run(["git", "-C", str(repo), "read-tree", baseline], env=env, check=True)
         for path in paths:
             current = source / path
+            if current.is_symlink():
+                raise ValueError(f"not a regular source file: {path}")
             try:
                 old = git(source, "show", f"{baseline}:{path}", stderr=subprocess.DEVNULL)
             except subprocess.CalledProcessError:

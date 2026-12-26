@@ -1,0 +1,51 @@
+--- a/drivers/board/mi8_rproc.c
++++ b/drivers/board/mi8_rproc.c
+@@ -4058,6 +4058,25 @@
+ 	return qmp_send("{class: image, res: load_state, name: modem, val: off}");
+ }
+ 
++/* MBA is device-mapped: libc copies may issue unaligned paired accesses at
++ * the tail. Byte accesses also handle metadata lengths that are not aligned. */
++static void
++mss_image_put(volatile uint8_t *to, const uint8_t *from, uint32_t size)
++{
++	for (uint32_t i = 0; i < size; i++) {
++		to[i] = from[i];
++	}
++}
++
++static bool
++mss_image_equal(const volatile uint8_t *from, const uint8_t *expected, uint32_t size)
++{
++	for (uint32_t i = 0; i < size; i++) {
++		if (from[i] != expected[i]) return false;
++	}
++	return true;
++}
++
+ static void
+ mss_w2e(bool load)
+ {
+@@ -4097,18 +4116,18 @@
+ 		say("mi8rp: mss: no MBA mapping\n");
+ 		goto staging_out;
+ 	}
+-	memcpy((void *)image, mba_file, file_size);
++	mss_image_put((volatile uint8_t *)image, mba_file, file_size);
+ 	settle();
+-	if (memcmp((void *)image, mba_file, file_size) != 0) {
++	if (!mss_image_equal((const volatile uint8_t *)image, mba_file, file_size)) {
+ 		say("mi8rp: mss: THE MBA IMAGE READS BACK DIFFERENTLY: stops\n");
+ 		ml_io_unmap(image, MBA_SIZE);
+ 		goto staging_out;
+ 	}
+ 	say("mi8rp: mss: mba.mbn (%u bytes) is in the MBA region and reads back the same\n", file_size);
+ 	if (load) {
+-		memcpy((void *)(image + MBA_META_OFFSET), meta, meta_size);
++		mss_image_put((volatile uint8_t *)(image + MBA_META_OFFSET), meta, meta_size);
+ 		settle();
+-		if (memcmp((void *)(image + MBA_META_OFFSET), meta, meta_size) != 0) {
++		if (!mss_image_equal((const volatile uint8_t *)(image + MBA_META_OFFSET), meta, meta_size)) {
+ 			say("mi8rp: mss: THE METADATA READS BACK DIFFERENTLY: stops\n");
+ 			ml_io_unmap(image, MBA_SIZE);
+ 			goto staging_out;

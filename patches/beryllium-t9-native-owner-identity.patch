@@ -1,0 +1,245 @@
+--- a/drivers/board/board.h
++++ b/drivers/board/board.h
+@@ -396,12 +396,13 @@
+ 	/*
+ 	 * The one partition of the phone's storage a write may reach, the port's own (board: storage { }):
+ 	 * where it begins on the first logical unit, how many blocks of 4096 it has, and the first of them
+-	 * a write may reach. blocks 0: the board names none, and nothing is ever written. (The loader has
+-	 * the same from the same file, and the partition's GUIDs besides.)
++	 * a write may reach. blocks 0: the board names none, and nothing is ever written. Both native
++	 * discovery and the loader require the partition's type and unique GUID from that same file.
+ 	 */
+ 	struct {
+ 		uint64_t ufs_hc;
+ 		uint64_t first_lba, blocks, write_first;
++		uint8_t type_guid[16], unique_guid[16]; /* GPT byte order; a zero GUID never authorizes native writes */
+ 	} storage;
+ 
+ 	/* the flashlight's part on the PMIC (board: torch { }); a peripheral as in buttons { } */
+--- a/drivers/board/ufs.c
++++ b/drivers/board/ufs.c
+@@ -180,6 +180,7 @@
+ } __attribute__((aligned(128)));
+ static volatile struct loader_watch *ufs_watch;
+ static struct loader_block_part ufs_local_parts[BLOCK_MAX_PARTS];
++static bool ufs_native_owner[BLOCK_MAX_PARTS]; /* identity from the fully validated native GPT */
+ static uint8_t *ufs_buffer;             /* the loader's data buffer: filled by it for a read, here for a write */
+ static uint32_t ufs_buffer_size, ufs_parts, ufs_seq;
+ static volatile bool ufs_closing;      /* the run is ending: nothing more is asked of the loader */
+@@ -2135,6 +2136,21 @@
+ 	return memcmp(entry, zero, sizeof(zero)) != 0;
+ }
+ 
++/* Bounds alone cannot identify the owner's partition. Sanitized zero GUIDs fail closed. */
++static bool
++ufs_native_owner_identity(const uint8_t *entry)
++{
++	const struct hakios_board *b = hakios_board();
++	static const uint8_t zero[16];
++
++	return b != NULL &&
++	    memcmp(b->storage.type_guid, zero, sizeof(zero)) != 0 &&
++	    memcmp(b->storage.unique_guid, zero, sizeof(zero)) != 0 &&
++	    memcmp(entry, b->storage.type_guid, sizeof(zero)) == 0 &&
++	    memcmp(entry + 16, b->storage.unique_guid, sizeof(zero)) == 0 &&
++	    !(ufs_le64(entry + 48) & (1ULL << 60)); /* honor the GPT read-only attribute */
++}
++
+ /* The inventory/devfs ABI holds 35 ASCII characters: no truncation, lossy conversion or paths. */
+ static bool
+ ufs_gpt_name(const uint8_t *entry, char name[36])
+@@ -2264,6 +2280,7 @@
+ 			ufs_poco_oops_verified = true;
+ 		}
+ 		ufs_lun[ufs_parts] = lun;
++		ufs_native_owner[ufs_parts] = ufs_native_owner_identity(e);
+ 		ufs_lun_offset[ufs_parts++] = p->start_lba * UFS_GPT_BLOCK;
+ 	}
+ 	printf("ufs: native: LUN %u: %llu blocks of 4096 bytes, validated GPT, %u named partitions\n", lun, blocks, named);
+@@ -2308,6 +2325,7 @@
+ 	}
+ 	ufs_parts = 0;
+ 	ufs_native_luns = 0;
++	bzero(ufs_native_owner, sizeof(ufs_native_owner));
+ 	ufs_poco_oops_verified = false;
+ 	ufshc_set_luns(0xff);                 /* discovery reads only; never changes a write window */
+ 	for (uint8_t lun = 0; lun < 8 && ufshc_available(); lun++) {
+@@ -2361,18 +2379,23 @@
+ 			for (uint32_t i = 0; i < ufs_parts; i++) {
+ 				if (!(ufs_local_parts[i].flags & BLOCK_PART_UNIT) &&
+ 				    strncmp((const char *)ufs_local_parts[i].name, "darwin", 7) == 0 &&
++				    ufs_entry("darwin") == i && ufs_native_owner[i] &&
+ 				    ufs_lun[i] == 0 &&
+ 				    ufs_lun_offset[i] == UFS_DARWIN_FIRST * 4096 &&
+ 				    ufs_local_parts[i].blocks == UFS_DARWIN_BLOCKS &&
+ 				    ufs_local_parts[i].block_size == 4096 &&
+-				    UFS_WRITE_FIRST < UFS_DARWIN_BLOCKS) {
++				    UFS_WRITE_FIRST > 0 && UFS_WRITE_FIRST < UFS_DARWIN_BLOCKS) {
++					if (ufshc_set_write_window(ufs_lun[i],
++					    UFS_DARWIN_FIRST + UFS_WRITE_FIRST,
++					    UFS_DARWIN_FIRST + UFS_DARWIN_BLOCKS) != 0) {
++						printf("ufs: standalone: controller refused the owner write window\n");
++						break;
++					}
+ 					ufs_write_part = (int)i;
+ 					if (UFS_VAR_FIRST < UFS_DARWIN_BLOCKS) {
+ 						ufs_var_lun = ufs_lun[i];
+ 						ufs_var_lba = UFS_DARWIN_FIRST + UFS_VAR_FIRST;
+-						ufs_var_native = ufshc_set_write_window(ufs_var_lun,
+-						    UFS_DARWIN_FIRST + UFS_WRITE_FIRST,
+-						    UFS_DARWIN_FIRST + UFS_DARWIN_BLOCKS) == 0;
++						ufs_var_native = true;
+ 						(void)devfs_make_node(makedev(ufs_bmajor, UFS_VAR_MINOR), DEVFS_BLOCK,
+ 						    UID_ROOT, GID_OPERATOR, 0640, "ufs_darwin_var");
+ 						(void)devfs_make_node(makedev(ufs_cmajor, UFS_VAR_MINOR), DEVFS_CHAR,
+@@ -2381,9 +2404,7 @@
+ 						    UFS_VAR_FIRST, UFS_DARWIN_BLOCKS - 1, ufs_var_bytes() >> 20,
+ 						    ufs_var_native ? "by this kernel's own driver, into that window only" : "through the loader");
+ 					} else {
+-						ufs_var_native = ufshc_set_write_window(ufs_lun[i],
+-						    UFS_DARWIN_FIRST + UFS_WRITE_FIRST,
+-						    UFS_DARWIN_FIRST + UFS_DARWIN_BLOCKS) == 0;
++						ufs_var_native = true;
+ 					}
+ 					printf("ufs: /dev/rufs_darwin takes writes, whole blocks from %llu on (%llu MB of it); "
+ 					    "everything else of the storage is read only\n",
+@@ -2392,7 +2413,7 @@
+ 				}
+ 			}
+ 			if (ufs_write_part < 0) {
+-				printf("ufs: standalone: darwin partition did not match board storage bounds\n");
++				printf("ufs: standalone: darwin partition did not match board storage identity and bounds\n");
+ 			}
+ 		}
+ 	}
+@@ -2404,6 +2425,7 @@
+ 		ufs_parts = 0;
+ 		ufs_native_luns = 0;
+ 		bzero(ufs_local_parts, sizeof(ufs_local_parts));
++		bzero(ufs_native_owner, sizeof(ufs_native_owner));
+ 		bzero(ufs_lun_offset, sizeof(ufs_lun_offset));
+ 		memset(ufs_lun, 0xff, sizeof(ufs_lun));
+ 		ufshc_set_luns(0);
+--- a/tools/boards.py
++++ b/tools/boards.py
+@@ -37,6 +37,7 @@
+ import os
+ import re
+ import sys
++import uuid
+ from pathlib import Path
+ 
+ sys.path.insert(0, str(Path(__file__).resolve().parent))
+@@ -1338,7 +1339,9 @@
+             if own:
+                 out.append(f'\t\t.storage = {{ .ufs_hc = {ufs_hc:#x}ULL, .first_lba = {own["first_lba"]}ULL, '
+                            f'.blocks = {own["last_lba"] - own["first_lba"] + 1}ULL, '
+-                           f'.write_first = {own["write_first"]}ULL }},')
++                           f'.write_first = {own["write_first"]}ULL, '
++                           f'.type_guid = {{ {", ".join(f"0x{x:02x}" for x in uuid.UUID(own["type_guid"]).bytes_le)} }}, '
++                           f'.unique_guid = {{ {", ".join(f"0x{x:02x}" for x in uuid.UUID(own["unique_guid"]).bytes_le)} }} }},')
+             else:
+                 out.append(f'\t\t.storage = {{ .ufs_hc = {ufs_hc:#x}ULL }},')
+         bt = board.get('bluetooth')
+--- a/workbench/ufs_discovery_test.c
++++ b/workbench/ufs_discovery_test.c
+@@ -155,6 +155,7 @@
+ 	return 0;
+ }
+ int ufshc_read_spin(uint8_t lun, uint64_t off, uint8_t *dst, uint64_t len, uint32_t us __unused) { return ufshc_read(lun, off, dst, len); }
++static bool refuse_owner_window;
+ int
+ ufshc_set_write_window(uint8_t lun, uint64_t first, uint64_t end)
+ {
+@@ -162,7 +163,7 @@
+ 	write_lun = lun;
+ 	write_first = first;
+ 	write_end = end;
+-	return 0;
++	return refuse_owner_window ? EROFS : 0;
+ }
+ static bool refuse_oops;
+ bool ufshc_allow_oops_write(uint8_t lun, uint64_t first, uint64_t blocks) {
+@@ -238,6 +239,57 @@
+ 	return u;
+ }
+ static void start(void) { boot_args = "ufs_native=1 ufs_workers=0 ufs_write=1"; hakios_ufs_init(); }
++
++/* Synthetic GUIDs only. No phone or writable backing store is used. */
++static void
++native_owner(void)
++{
++	unsigned c = (unsigned)atoi(getenv("UFS_CASE") ? getenv("UFS_CASE") : "0");
++	struct unit *u = gpt(c == 12 ? 1 : 0, "darwin", 32, 128);
++	test_board.storage.first_lba = 1024;
++	test_board.storage.blocks = 1024;
++	test_board.storage.write_first = 128;
++	for (unsigned i = 0; i < 16; i++) {
++		entry(u, 0)[i] = (uint8_t)(i + 1);
++		entry(u, 0)[16 + i] = (uint8_t)(0x80 + i);
++	}
++	memcpy(test_board.storage.type_guid, entry(u, 0), 16);
++	memcpy(test_board.storage.unique_guid, entry(u, 0) + 16, 16);
++	switch (c) {
++	case 1: entry(u, 0)[0] ^= 2; break;
++	case 2: entry(u, 0)[16] ^= 2; break;
++	case 3: memset(test_board.storage.type_guid, 0, 16); break;
++	case 4: memset(test_board.storage.unique_guid, 0, 16); break;
++	case 5: part(u, 1, "darwin", 3072, 4095); break;
++	case 6: test_board.storage.first_lba++; break;
++	case 7: test_board.storage.blocks--; break;
++	case 8: test_board.storage.write_first = 0; break;
++	case 9: test_board.storage.write_first = 1024; break;
++	case 10: le64(entry(u, 0) + 48, 1ULL << 60); break;
++	case 11: break; /* explicit write opt-in is also required */
++	case 12: break; /* identical partition on a different LUN */
++	case 13: gpt(1, "darwin", 32, 128); break;
++	case 14: { uint8_t t = entry(u, 0)[0]; entry(u, 0)[0] = entry(u, 0)[3]; entry(u, 0)[3] = t; break; }
++	case 15: refuse_owner_window = true; break;
++	case 16: part(u, 1, "overlap", 1025, 2047); break;
++	}
++	table_crc(u);
++	if (c == 11) { boot_args = "ufs_native=1 ufs_workers=0 ufs_write=0"; hakios_ufs_init(); }
++	else { start(); }
++	if (c == 16) {
++		CHECK(!ufs_ready && ufs_write_part == -1 && windows == 0,
++		    "invalid inventory cannot retain matching owner identity");
++		return;
++	}
++	CHECK(ufs_ready, "identity mismatch preserves read-only discovery");
++	if (c == 0) {
++		CHECK(ufs_write_part == 0 && windows == 1 && write_lun == 0 && write_first == 1152 && write_end == 2048,
++		    "exact identity, bounds and opt-in authorize only the bounded window");
++	} else {
++		CHECK(ufs_write_part == -1 && windows == (c == 15 ? 1u : 0u), "identity/authorization mismatch cannot publish a write window: %u", c);
++		CHECK(fake_dev_open("rufs_darwin", FWRITE) != 0, "mismatched identity cannot open for writing");
++	}
++}
+ 
+ static void
+ cross_lun(void)
+@@ -621,6 +673,7 @@
+ 		{ "oops_poco", oops_poco, 13 },
+ 		{ "firmware_isolation", firmware_isolation, 1 }, { "firmware_oops", firmware_oops, 1 },
+ 		{ "firmware_invalid_mode", firmware_invalid_mode, 1 },
++		{ "native_owner", native_owner, 17 },
+ 	};
+ 
+ 	if (argc < 2) {
+--- a/workbench/boards_test.py
++++ b/workbench/boards_test.py
+@@ -1190,9 +1190,11 @@
+         self.assertIn('.own = { .type = { 0x7c3457ef, 0x0000, 0x11aa, { 0xaa, 0x11, 0x00, 0x30, 0x65, 0x43, 0xec, 0xac } }, '
+                       '.unique = { 0xfd6854ad, 0x24aa, 0x4fc3, { 0x94, 0xfe, 0x29, 0x01, 0x16, 0x85, 0x8d, 0x68 } },', platforms)
+         self.assertIn('.first_lba = 25374720ULL, .last_lba = 30617594ULL, .write_first = 2042368ULL }', platforms)
+-        # ... and the kernel has where it begins, how long it is and from where it may write: the same file
+-        self.assertIn('.storage = { .ufs_hc = 0x0ULL, .first_lba = 25374720ULL, .blocks = 5242875ULL, .write_first = 2042368ULL },',
+-                      boards.table_text(socs, found))
++        # The kernel receives the same identity in GPT byte order and the same bounds.
++        table = boards.table_text(socs, found)
++        self.assertIn('.storage = { .ufs_hc = 0x0ULL, .first_lba = 25374720ULL, .blocks = 5242875ULL, .write_first = 2042368ULL,', table)
++        self.assertIn('.type_guid = { 0xef, 0x57, 0x34, 0x7c, 0x00, 0x00, 0xaa, 0x11, 0xaa, 0x11, 0x00, 0x30, 0x65, 0x43, 0xec, 0xac }', table)
++        self.assertIn('.unique_guid = { 0xad, 0x54, 0x68, 0xfd, 0xaa, 0x24, 0xc3, 0x4f, 0x94, 0xfe, 0x29, 0x01, 0x16, 0x85, 0x8d, 0x68 }', table)
+         for right, wrong, said in (
+                 ('type-guid = "7c3457ef-0000-11aa-aa11-00306543ecac";', 'type-guid = "7c3457ef000011aaaa1100306543ecac";',
+                  'type-guid is a GUID as a partition table prints it'),

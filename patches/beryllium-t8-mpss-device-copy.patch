@@ -1,0 +1,80 @@
+--- a/drivers/board/mi8_rproc.c
++++ b/drivers/board/mi8_rproc.c
+@@ -3781,6 +3781,33 @@
+ 	return status == want ? status : 0;
+ }
+ 
++/* MBA/MPSS are device-mapped: libc copies may issue unaligned paired accesses
++ * at the tail. Byte accesses handle every staging offset and length. */
++static void
++mss_image_put(volatile uint8_t *to, const uint8_t *from, uint32_t size)
++{
++	for (uint32_t i = 0; i < size; i++) {
++		to[i] = from[i];
++	}
++}
++
++static bool
++mss_image_equal(const volatile uint8_t *from, const uint8_t *expected, uint32_t size)
++{
++	for (uint32_t i = 0; i < size; i++) {
++		if (from[i] != expected[i]) return false;
++	}
++	return true;
++}
++
++static void
++mss_image_zero(volatile uint8_t *to, uint32_t size)
++{
++	for (uint32_t i = 0; i < size; i++) {
++		to[i] = 0;
++	}
++}
++
+ /* Copy `length` bytes (or zeros) to physical memory in the modem's region through a short-lived mapping. */
+ static bool
+ put_phys(uint64_t phys, const void *from, uint32_t length)
+@@ -3797,14 +3824,14 @@
+ 		return false;
+ 	}
+ 	if (from) {
+-		memcpy((void *)(va + off), from, length);
++		mss_image_put((volatile uint8_t *)(va + off), from, length);
+ 	} else {
+-		memset((void *)(va + off), 0, length);
++		mss_image_zero((volatile uint8_t *)(va + off), length);
+ 	}
+ 	settle();
+ 	bool same = true;
+ 	if (from) {
+-		same = memcmp((const void *)(va + off), from, length) == 0;
++		same = mss_image_equal((const volatile uint8_t *)(va + off), from, length);
+ 	} else {
+ 		const volatile uint8_t *bytes = (const volatile uint8_t *)(va + off);
+ 		for (uint32_t i = 0; i < length; i++) {
+@@ -4058,25 +4085,6 @@
+ 	return qmp_send("{class: image, res: load_state, name: modem, val: off}");
+ }
+ 
+-/* MBA is device-mapped: libc copies may issue unaligned paired accesses at
+- * the tail. Byte accesses also handle metadata lengths that are not aligned. */
+-static void
+-mss_image_put(volatile uint8_t *to, const uint8_t *from, uint32_t size)
+-{
+-	for (uint32_t i = 0; i < size; i++) {
+-		to[i] = from[i];
+-	}
+-}
+-
+-static bool
+-mss_image_equal(const volatile uint8_t *from, const uint8_t *expected, uint32_t size)
+-{
+-	for (uint32_t i = 0; i < size; i++) {
+-		if (from[i] != expected[i]) return false;
+-	}
+-	return true;
+-}
+-
+ static void
+ mss_w2e(bool load)
+ {

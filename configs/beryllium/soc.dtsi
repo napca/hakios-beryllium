@@ -124,7 +124,7 @@
 		model = "wcn3990";
 		mmio-base = <0x18800000>;
 		mmio-size = <0x800000>;
-		ce-intids = <414 415 416 417 418 419 420 421 422 423 424 425>;
+		ce-intids = <446 447 448 449 450 451 452 453 454 455 456 457>;
 		irq-trigger = "level-high";
 		smmu-base = <0x15000000>;
 		smmu-stream = <0x40 0x1>;

@@ -104,6 +104,8 @@ def export(source, baseline, output, name):
         env = dict(os.environ, GIT_ALTERNATE_OBJECT_DIRECTORIES=str(objects))
         subprocess.run(["git", "-C", str(repo), "read-tree", baseline], env=env, check=True)
         for path in paths:
+            if path == "apfs-work/fnvsum":  # Generated host executable
+                continue
             current = source / path
             if current.is_symlink():
                 raise ValueError(f"not a regular source file: {path}")

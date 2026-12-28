@@ -1,5 +1,7 @@
 # Manual build workflow
 
+[December kernel snapshot, reconstruction and local archive recovery](RECREATE.md)
+
 ## Reproducibility boundary
 
 The source layer is exported as two patches plus board definitions. Follow [source preparation](../../README.md#prepare-the-source-layer) using the exact [upstream pins](../../upstream.lock.json). The application tool verifies baseline identity, clean destination, baseline file hashes, artifact checksums, and resulting source hashes. Source replay and a fresh assembled kernel compilation/link are verified; a complete system rebuild is not. The kernel check used cctools, `WIFI_BACKEND=none`, DEVELOPMENT/ARM64/BCM2837, local SDK/dependencies, fresh generated headers and an empty object directory. The optional `WIFI_BACKEND=ath10k` component also builds cleanly as a host component with cctools from pinned Linux 7.0.14 inputs staged from a checksum-verified archive; that does not qualify the backend on hardware or a full system image. See [public export differences](../../patches/README.md): sanitized source is intentionally not byte-identical to the privately configured phone-tested workspace. This host build has not been booted or qualified for the phone.

@@ -2,7 +2,9 @@
 
 ## Current qualification boundary
 
-Reviewed again on 2026-12-16. This repository publishes sanitized source changes but not raw captures, private configuration, Apple inputs, SDKs, or firmware. Physical results from privately configured builds do not qualify the public export. See [Settings/UI qualification](UI.md) for candidate state and the missing interactive acceptance evidence.
+Updated 2026-12-29. This repository publishes sanitized source changes but not raw captures, private configuration, Apple inputs, SDKs, or firmware. Physical results from privately configured builds do not qualify the public export. See [Settings/UI qualification](UI.md) for candidate state and the missing interactive acceptance evidence, and [input/buttons/brightness/haptics](INPUT.md) for the T11 gaps that block those functions from being tested at all.
+
+The runnable procedures for the remaining hardware groups are [T11-RUN.md](T11-RUN.md) (touch, buttons, brightness, haptics), [T12-RUN.md](T12-RUN.md) (battery, charging, thermal), and [T13-RUN.md](T13-RUN.md) (WCN3990 Wi-Fi). They are procedures only: none has been run on this unit, and no function in those groups is qualified. T13 also records that shared LX still refuses the WCN3990 register window and has no WCN3990 callback routing.
 
 ## Build-input qualification (2026-12-22)
 

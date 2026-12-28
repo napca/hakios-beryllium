@@ -1,5 +1,7 @@
 # hakios-beryllium
 
+[December kernel snapshot, reconstruction and local archive recovery](docs/build/RECREATE.md)
+
 **Experimental Darwin/XNU bring-up for Xiaomi POCO F1 (`beryllium`). Not ready for daily use.**
 
 Device source patches and documentation for **Snapdragon 845 / SDM845**, Adreno 630, and WCN3990, built on [HakiOS](https://github.com/oosexgang/hakios-xnu-kernel) and [xnu-opencore](https://github.com/oosexgang/xnu-opencore). The current development workspace targets XNU `12377.121.6` and locally supplied iOS 27 userland; iOS 16.5 is also used as a reference target.

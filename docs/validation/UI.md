@@ -55,3 +55,9 @@ subset; it cannot guarantee the blocked main thread is included. Its uptime and
 a measured same-clock anchor and uncertainty. Shared-cache image containment is
 not function symbolication; application frames additionally need their actual
 image load address and matching symbols. Missing samples do not prove health.
+
+## December 28 evidence — T10 open
+
+Attempt 09 stopped before RAM boot. Attempt 11 stopped after a USB protocol error. Both recovered manually. Reviews rejected 10 and 12. Attempt 13 showed stutter and a Settings freeze after Home and reopen. Attempt 14 increased only the sampled thread limit from 4 to 32. Its 300-second RAM run yielded 15 captures, Android recovery and identical pre/post hashes across 144 MiB of protected storage. Eight snapshots across 84 seconds matched the prior UIKit background notification → CoreBluetooth `_sendBarrier` → semaphore wait. Two Preferences processes suffered `0x8badf00d` watchdog termination. The 29 distinct bluetoothd PID markers from attempt 13 do not establish why the callback stalled. The 600-second retry overlay was offline only.
+
+Timer expiry leaves `authenticated_return=false` and reason/code null. Smoothness and Settings reopen remain unqualified. All prior attempts are consumed. Require a fresh candidate, independent review of its exact hashes, separate owner authorization, an observer, bounded write-disabled RAM execution, protected readbacks and verified Android recovery. T11–T17 remain open.

@@ -1872,7 +1872,7 @@
     },
     {
       "path": "configs/beryllium/soc.dtsi",
-      "sha256": "78243b10b7c8e334bf6b0f70205d7d693d3ac2ee6be7489554ebd56a50c258de"
+      "sha256": "5b113b75c94b1b5e1143176a203fa0f376088b408f413468c10c60bca9fc1442"
     },
     {
       "path": "configs/beryllium/board.dts",

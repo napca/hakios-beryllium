@@ -23,7 +23,7 @@ probe, and [T11-RUN.md](T11-RUN.md):
   `fastboot stage run-payload.bin` and `fastboot oem run`. Nothing is flashed.
 - `Misc.Debug.ReturnAfter=0` in the configuration and exactly one
   `loader_return_after=<60–300>` on the kernel command line
-  ([firmware-storage-probe-beryllium.md](../../hakios-xnu-kernel/Documentation/firmware-storage-probe-beryllium.md)).
+  ([firmware-storage-probe-beryllium.md](https://github.com/napca/hakios-xnu-kernel/blob/61c0ff3c878528333f812cd96d05c0fea8df4c57/Documentation/firmware-storage-probe-beryllium.md)).
 - Read-only guards in every boot argument set: `ufs_write=0`, `ufs_oops_log=0`,
   `var_apfs=0`. The protected regions (`oops`, `logdump`, `boot`) are read back
   before and after and must be byte-identical.

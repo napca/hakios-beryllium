@@ -49,8 +49,20 @@ def check(root):
     try:
         manifest = json.loads((root / "source-manifest.json").read_text())
         lock = json.loads((root / "upstream.lock.json").read_text())
-        for name, component in manifest["components"].items():
-            assert component["baseline"] == lock["components"][name]["revision"], "baseline/lock mismatch"
+        exported = manifest["components"]
+        pinned = lock["components"]
+        if not isinstance(exported, dict) or not isinstance(pinned, dict):
+            raise ValueError("components must be objects")
+        missing = pinned.keys() - exported.keys()
+        unpinned = exported.keys() - pinned.keys()
+        if missing:
+            raise ValueError("missing from source-manifest.json: " + ", ".join(sorted(missing)))
+        if unpinned:
+            raise ValueError("missing from upstream.lock.json: " + ", ".join(sorted(unpinned)))
+        if not exported:
+            raise ValueError("no components")
+        for name, component in exported.items():
+            assert component["baseline"] == pinned[name]["revision"], "baseline/lock mismatch"
             patch = root / component["patch"]
             assert hashlib.sha256(patch.read_bytes()).hexdigest() == component["patch_sha256"], "patch hash mismatch"
             for item in component["files"]:
